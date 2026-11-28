@@ -452,8 +452,22 @@ rotli_lib::run_with_host(rotli_lib::AppHost::new(context).words(rotli_lib::HostW
   folder there scaffolds a memex with `Welcome to Rotli.md` and its lessons
   from `src/assets/welcome.json`, as does Settings → Open welcome folder for the
   lessons. `welcome_note` doesn't reach that catalog.
-- Only the app reads host words. The headless CLI never calls `run_with_host`,
-  so an empty folder it opens first gets Rotli's note.
+- **A vault the CLI makes gets the host's note too.** The headless CLI runs
+  before `run_with_host`, so a host's binary hands it the same words through
+  `rotli_lib::run_headless_with_host(&args, words)`, in place of
+  `run_headless_if_requested`; an empty folder the CLI turns into notes (see
+  "The command line makes no unmarked vault") is then seeded with the host's
+  note, under its own file name, and never `welcome-to-rotli.md`. A host that
+  calls `run_headless_if_requested` still gets Rotli's note there. Standalone
+  Rotli's binary is unchanged.
+
+```rust
+let args: Vec<String> = std::env::args().collect();
+if let Some(status) = rotli_lib::run_headless_with_host(&args, words()) {
+    std::process::exit(status);
+}
+rotli_lib::run_with_host(rotli_lib::AppHost::new(context).words(words()));
+```
 
 **For a host repinning:** `HostWords` is a public struct, so a new field can
 break a host's literal. A host that builds `HostWords { … }` must set every
@@ -1060,7 +1074,8 @@ on its first read, so a late registration throws. A host can give:
   notes panes (Keybindings, Browser, Librarian, Security, AI Models, Chat,
   Location). General, Appearance, Connections and About stay.
 - **`words`**: the updates line; `productName`, which replaces "Rotli"
-  wherever Settings' copy means the running app, including the nav's foot,
+  wherever the app's copy means the running app (see "The words, everywhere"),
+  in Settings including the nav's foot,
   Connections' lead, the Dock row's explanation, the connected-tool setup
   steps, "Why a copy?" and the Keybindings titles "Hide …" and "Open or hide
   …" (what stays is listed under "What a host still sees"); `version`, which
@@ -1105,33 +1120,176 @@ on its first read, so a late registration throws. A host can give:
   host gave them.
 - **`aboutGlyph`**: the About row's glyph, where Rotli shows its quokka.
 
+## The words, everywhere
+
+`productName` is not only Settings' word. Wherever Rotli's copy says "Rotli"
+and means the running app, the copy reads it: first run and the vault screens,
+Home's activity card and the dashboard, the search field, chat's notices,
+Breve's panes, dialogs, and the errors and notices from the services and from
+Rust. With no host every sentence reads exactly as before.
+
+- **`productName()`** (`src/host/registry.ts`) where Rotli writes "Rotli".
+- **`inlineName()`** where Rotli writes its lower-case wordmark: "Message
+  rotli…", "read-only for rotli". It is the host's `words.inlineName`, else its
+  `productName`, else "rotli".
+- **Rust.** `app_identity::app_name()` ("Rotli") and
+  `app_identity::product_name()` ("rotli"), both from
+  `HostWords::product_name`, so a host repinning sets no new field. The
+  folder pickers' titles ("Add a folder to rotli"), the quit refusals, the
+  Finder-open refusals, and the vault and file errors a person reads use
+  them.
+- **The window title.** Under a host the page sets `document.title` to
+  `productName` as `app.tsx` loads; standalone leaves `index.html`'s title
+  alone. The native window's title and the app menu's name come from the
+  host's own Tauri config.
+- **Never as a module loads.** A host's registration module imports its own
+  panes, and they import Rotli's components and stores before it calls
+  `registerHost`, so a constant that read the name at import would lock the
+  registry first and registering would throw. Every routed constant reads it
+  inside a function or a getter (`mainReloadedNotice()`,
+  `HEALTH_LABELS.managed`), and `check:product-name` fails a `productName()`,
+  `inlineName()` or `appHost()` call at a module's top level anywhere but
+  `src/app.tsx`, which loads after the host has registered.
+- **The theme family a parsed settings file lacks** is the host's too
+  (`parseSettings`), because a host's first launch already has its scratch
+  vault bound and reads that vault's empty settings.
+- **The note card's "Saved in … at …"** comes from the host's own note flow,
+  not from Rotli, so the host words it.
+
+### Keeping the name honest
+
+`check:product-name` (`scripts/check-product-name.mjs`, in both lint chains)
+reads every string a person can read that names the app: TS and TSX under
+`src/` with the TypeScript compiler (string literals, template parts and JSX
+text; not comments, imports, class names or console lines), Rust string
+literals under `src-tauri/src/` (not test modules, printed lines or `rotli: `
+log lines), and `index.html`'s title. Each one either goes through the words
+above or is listed in `scripts/product-name-allowlist.json` with a category.
+A new string fails, and so does a listed string that is gone or has no
+category. An entry covers one copy of its text in its file; a text that
+appears more often says `{ "category": …, "count": n }`, so one listed "Rotli"
+can't cover a second. Rust is read by line, so a string literal split across
+lines isn't seen. It doesn't read JSON assets (the Welcome catalog), CSS `content`
+or Markdown notes; those are listed under "What a host still sees".
+
+## The look
+
+- **`themeFamily`**: the theme family a fresh install, first run, Skip setup
+  and Settings › Reset start on, any of Rotli's family ids (`ocean`,
+  `grove`…); an unknown id throws at registration. A saved choice still wins.
+  It is read at each use (`defaultAppearance()` in
+  `src/state/appearanceDefaults.ts`, and the start of
+  `hydratePersistedState`), never kept in a module constant. Standalone
+  starts on `warm` as before. Every family keeps its tuned light and dark
+  environments; the host picks one, it doesn't add one.
+- **`mascot: "none"`**: no quokka anywhere. `Character` draws nothing, so the
+  chat buddy, the Settings banners' character, first run's companion and
+  intro, the vault screen and the thank-you banner lose it; the quokka mark
+  (the search field) gives way to `productMark`, or to nothing.
+  Appearance drops the Chat buddy studio and the two quokka navigator trails
+  (a stored trail falls back to the quiet lines), and the copy that names the
+  quokka (the first-run lede, the Settings hint) leaves it out. Standalone
+  keeps the quokka (`"quokka"`, the default). Rotli's pane heads keep their
+  objects (a lamp, a shield) without the quokka; `paneHeads: "plain"` takes
+  those away too. The thank-you card keeps its scenery until the plain first
+  run replaces it with words alone.
+- **`productMark`**: the host's own mark, a component like a Settings glyph
+  that takes a `size`, drawn in `.host-product-mark` where the quokka mark
+  was, tinted by `--text`. `aboutGlyph` is still the About row's.
+- **Not covered:** the tray icon (a host replaces it with `without_tray()` and
+  its own), the Dock and app icons (the host's bundle), and the web build's
+  favicon and brand mark, which no host ships.
+
+## First run under a host
+
+`AppHost.firstRun` (`HostFirstRun` in `src/host/registry.ts`) shapes setup.
+Rotli gives the slots and the order; what goes in them is the host's. With no
+`firstRun`, setup is Rotli's own four steps, exactly as before.
+
+- **`plain: true`**: one centred column about 760px wide on the theme's flat
+  ground. No scenery, no companion column or its lines, no island intro, no
+  scene behind Skip's folder prompt, and a thank-you card of words alone. The
+  folder step becomes a row ("Notes folder" and its own button): picking a
+  folder stays on the step, and the step's primary moves on once a folder is
+  chosen. Only a folder picked in this setup counts: a vault the build
+  already has, a host's scratch vault included, does not (the owner,
+  2026-11-28), so Finish waits for a pick as in the approved mock. The pick is
+  kept through Back and on again; a relaunch mid-setup asks again.
+  Every rule that restyles one of Rotli's own screens is scoped under
+  `[data-look="plain"]`; the few new classes (`.setup-host-blocks`,
+  `.setup-row`, `.thanks-banner--plain`) mark nodes only a host's first run
+  renders, so standalone screens keep their CSS untouched. Re-cut from the
+  private merge thread's plain first run, behind this option.
+- **`order`**: the step ids in order, Rotli's (`you`, `vault`, `librarian`,
+  `shortcuts`) and the host's. It starts with `you`, which sets up the first
+  window, and holds `vault`, the one thing setup can't do without. Absent:
+  Rotli's four, then the host's steps.
+- **`steps`**: a host's own screens (`HostSetupStep`): an id that isn't
+  Rotli's, a progress label, a heading, an optional lede and primary, and a
+  `Body`. Each must sit in the order.
+- **`blocks`**: components a host adds to one of Rotli's steps (`step`,
+  `place: "before" | "after"`): after the step's heading and lede, or after
+  its own controls. In the plain folder step, "before" is above the folder
+  row. A block for a step the order leaves out throws at registration.
+- **Readiness.** A step or block may give `ready()` and `subscribeReady()`,
+  like a pane's `visible`; the step's primary and its keyboard chord stay
+  disabled until every one says yes.
+- **`words`**: per step of Rotli's, the progress label, the heading and lede
+  (You and the folder step), and the primary button. Each falls back to
+  Rotli's.
+- **`themeChoice: false`**: the You step drops the theme, mode and accent;
+  they wait in Settings › Appearance.
+- **Saved phases.** A host's step is saved as `host:<id>`. A saved phase the
+  order doesn't hold (a host step since removed, a step the host left out, or
+  a host's phase read by standalone Rotli) starts setup again at the first
+  step (`setupStepNow` in `src/state/setupSequence.ts`).
+- **Skip.** "Skip setup" on You, "Skip the rest" on any step before the
+  folder, and the plain folder row's "Skip the rest" do what Skip does in
+  Rotli: straight into the app when a vault is chosen, else the one prompt for
+  a folder. After the folder, "Skip the rest" ends setup. Skip passes over the
+  host's own steps and blocks, readiness included: only the vault is required,
+  so a host step can't be made mandatory.
+- **Step ids** are letters, digits, `_` and `-`, the shape a saved
+  `host:<id>` phase reads back as; any other id throws at registration.
+- **Not built:** the content of the approved mocks' cards and connect row.
+  Those are the host's blocks; this repository's synthetic host
+  (`e2e/host-first-run.fixture.ts`) stands in for them with invented tools
+  and an invented service.
+
 ## What a host still sees
 
-With `productName` set, these still say "Rotli" in Settings, on purpose:
+Everything left saying "Rotli" is listed in
+`scripts/product-name-allowlist.json` with its category:
 
-- **Sentences about Rotli itself.** "Rotli reviews these boundaries…" under
-  AI Models (a promise from Rotli's maintainers); "Older versions of Rotli"
-  under Security; "Rotli's own format" under General › Link format; "from the
-  Rotli studio" under Ambient audio.
-- **Rotli's names.** The theme family and the Markdown source palette called
-  Rotli; the "What's new in Rotli" action (the highlights are Rotli's
-  releases); the "Rotli activity dashboard", named the same way on the
-  dashboard and its sidebar card.
-- **Rotli's Finder Quick Action.** General still shows "Open in Rotli from
-  Finder", though a host never adds it.
-- **The agent card (development builds only).** "Use Rotli for your docs" and
-  the instruction it copies, which runs Rotli's own app and CLI.
-- **About.** The row and heading read `aboutLabel`, and the body `aboutBody`;
-  `productName` alone changes neither. The feedback note says "your Rotli
-  version" until `aboutBody` replaces it.
-- **Rotli (dev), Rotli Web, Rotli Helper and "Rotli for Mac"** copy, which
-  only development and web builds show. The updater's description, which no
-  host build shows.
-
-**Outside Settings the sweep has not been made.** First-run and vault
-screens, chat, the dashboard and sidebar, Librarian Activity, dialogs, error
-messages from the services and from Rust, the Welcome catalog and the prompts
-models receive still say "Rotli".
+- **Rotli's names** (`rotli-name`). The theme family and the Markdown source
+  palette called Rotli, "Rotli's own format" under General › Link format,
+  "from the Rotli studio" under Ambient audio, the "What's new in Rotli"
+  action (the highlights are Rotli's releases), Breve's "Rotli linen, cocoa,
+  and clay" PDF themes, and "a Rotli vault" where a vault's kind is meant.
+- **Rotli the project** (`rotli-project`). The thank-you card's GitHub star
+  and share line, and the feedback issue's build line ("Rotli 1.9.7").
+- **Promises from Rotli's maintainers** (`maintainers`). "Rotli reviews these
+  boundaries…" under AI Models, "Older versions of Rotli" under Security, and
+  About's own body until `aboutBody` replaces it.
+- **Standalone only** (`standalone-only`): the updater, the Finder Quick
+  Action, Breve's scheduler and login item. **Web only** (`web-only`): Rotli
+  Web, Rotli Helper and "Rotli for Mac". **Development only** (`dev-only`):
+  Rotli (dev) and the agent card.
+- **What models read** (`model-read`): prompts, tool descriptions and tool
+  results. Rewording them needs the model evals.
+- **The headless CLI and MCP server** (`cli-mcp`): their sentences are
+  Rotli's command line's. They take a host's words only for the welcome note
+  of a vault they make (`run_headless_with_host`).
+- **The vault's format** (`vault-format`): folder names such as
+  "Trash (Rotli)", `MAP.md`'s first line, the format version's wording.
+- **Matched words** (`keyed`, `parity-pinned`): sentences another side
+  recognises by their words. The settings-unreadable refusal and the
+  secure-notes warming notice (a Rust↔TS twin), "Rotli is already finishing
+  saves…" (compared in code), "outside Rotli storage", and the Cursor pause
+  message (pinned in `scripts/fixtures/parity.json`).
+- **Not read by the guard**: the Welcome catalog (`src/assets/welcome.json`)
+  and Rotli's own welcome note, which `welcome_note` replaces for a host's
+  empty folder.
 
 Some words are shared with Settings, so they follow `productName` outside it
 too: "Why a copy?", the connected-tool setup steps, and the two action titles.
@@ -1140,7 +1298,7 @@ shows "Hide …" only, since it leaves system-wide chords out.
 
 ## Not built yet
 
-- **Hosts can't add yet:** sidebar fronts or first-run steps.
+- **Hosts can't add yet:** sidebar fronts.
 - **No seam for a host's own windows or pages.** A host plugin can still
   create webviews of its own, and then "Scoping Rotli's commands" applies.
 - **Hosts can't replace the Welcome catalog** (see "The welcome note").
@@ -1255,6 +1413,78 @@ shows "Hide …" only, since it leaves system-wide chords out.
 ## Proof
 
 This list says only what was run.
+
+- **First run under a host** (2026-11-28, tests and the browser lane; no
+  native build launched).
+  - TypeScript: `src/host/registry.test.ts` (a host's order, steps, blocks,
+    words and theme choice, Rotli's own without one, and each refusal at
+    registration) and `src/state/setupSequence.test.ts` (Rotli's four steps
+    counted and walked as before; `host:<id>` phases; a phase the order
+    doesn't hold starting again at the first step). Both failed on the
+    previous commit (`src/state/setupSequence.ts` didn't exist).
+  - Browser lane, synthetic host (`e2e/host-identity.spec.ts` with
+    `?plain`): two steps with the host's words, its tool cards in You and no
+    theme choice, companion, scenery or intro; the folder step's Finish held
+    until both the host's connect row and a folder say yes, a vault the build
+    already has not counting; its keyboard chord held the same way outside the
+    plain row; Skip on a host step before the folder asking for one; the
+    words-only
+    thank-you; Back through a host's own step; Skip's folder prompt with no
+    scene. The plain tests failed on the previous commit.
+  - The plain steps in all eight families, light and dark, captured for
+    review; every one reads.
+  - Standalone, browser lane: the same 22 screens, three runs on the
+    previous commit and three on this one, back to back. The DOM matched in
+    all 66; the pixels that differed were the Settings banners' scenery,
+    as two runs of the previous commit differ there too.
+- **The CLI's welcome note under a host** (2026-11-28, tests only).
+  `a_vault_the_cli_makes_gets_the_hosts_welcome_note`
+  (`workspace_host_pin_tests.rs`) runs `notes create` in its own process on an
+  empty pinned folder: without host words it seeds `welcome-to-rotli.md` (the
+  standalone build); under `ROTLI_APP_IDENTIFIER=com.example.host`, handed a
+  synthetic note through `run_headless_with_host`, it seeds
+  `welcome-to-synthetic.md` and no `welcome-to-rotli*`. It failed to compile
+  before the entry existed, and with an entry that ignored the words it
+  seeded `welcome-to-rotli.md`.
+
+- **The words everywhere, the look, and the name guard** (2026-11-28, tests
+  and the browser lane; no native build launched).
+  - TypeScript: `src/host/registry.test.ts` (`inlineName`, `hostThemeFamily`,
+    `mascotShown`, `productMark`, and the refusal of an unknown family or
+    mascot), `src/state/appearanceDefaultsHost.test.ts` (a host's family on
+    every fresh start, read at each use, and in parsed settings with no
+    family), `src/state/chatNavigatorStyle.test.ts` (no quokka trail without
+    the mascot), `src/host/mascot.test.tsx`
+    (no quokka drawn, the host's mark in the quokka mark's place). Each failed
+    on `origin/dev` before the change.
+  - `scripts/check-product-name.test.ts`: what counts as naming the app, in
+    TS, JSX and Rust; an unlisted, a stale and an uncategorised entry fail; a
+    name read at module load fails; the tree passes. A raw "Files Rotli didn’t
+    open" put back into the sidebar failed the guard, and the module-load rule
+    lists all 21 reads an earlier cut of this change made.
+  - The synthetic host's entry imports Rotli's Settings, chat and first-run
+    components and the Main and views stores before it registers, then the
+    app's entry, as a host build's entry does. With the earlier cut's
+    module-load reads the page threw "A host registers before the app
+    starts"; on `origin/dev` and now it doesn't.
+  - Rust: `sentences_name_the_app_a_host_names_and_rotli_otherwise`
+    (`app_identity_tests.rs`), standalone and under
+    `ROTLI_APP_IDENTIFIER=com.example.host`.
+  - Browser lane, synthetic host (`e2e/host-identity.spec.ts`): the window
+    title, the Ocean family, "Example Host activity" on Home, the host's mark
+    in the search field, Settings › Appearance with two navigator trails and
+    no studio, About, and first run through Skip to the thank-you card, each
+    with no `.quokka`, `.quokka-mark` or `[data-pose]` and no "quokka" in the
+    shell's words. The chat composer doesn't render in the twin (no vault), so
+    its placeholder is proven by the guard only.
+  - Standalone, browser lane: the note, Home's dashboard, chat, all 12
+    Settings panes and every first-run screen (the four steps, Skip's folder
+    prompt, the thank-you card and the Settings hint), three runs on
+    `origin/dev` and three on the change, taken back to back. The DOM matched
+    in all 66 after shots (ULIDs and relative times aside). The pixels that
+    differed were the Settings banners' scenery (at most 627 against the
+    closest base; two base runs differ by up to 3,895) and the note's "19m"
+    age line.
 
 - **The command line's mark** (2026-11-28, tests only; no native build
   launched). `workspace_host_pin_tests.rs` re-runs the test binary as one

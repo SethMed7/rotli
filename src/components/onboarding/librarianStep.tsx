@@ -6,7 +6,7 @@
 // ever offered on a copy (decision H): choosing it copies the folder, and the
 // copy opens with the Librarian on.
 
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import {
   LANE_STATUS_LABELS,
@@ -19,6 +19,7 @@ import {
   suggestedLibrarian,
 } from "../../ai/librarianLane";
 import { providerCatalog } from "../../ai/models";
+import { productName } from "../../host/registry";
 import { openedInPlaceVault } from "../../memex/config";
 import { useMemexConfig } from "../../memex/useMemex";
 import { readyFrom, useConnectedCatalog } from "../../services/connectedModels";
@@ -34,11 +35,11 @@ export function librarianCopyChoice(label: string) {
   return {
     value: "on" as const,
     title: "Use the Librarian on a copy",
-    description: `Rotli copies “${label}” beside your vaults, and the Librarian organizes the copy. Your original is never touched.`,
+    description: `${productName()} copies “${label}” beside your vaults, and the Librarian organizes the copy. Your original is never touched.`,
   };
 }
 
-export function LibrarianScreen() {
+export function LibrarianScreen({ before, after }: { before?: ReactNode; after?: ReactNode } = {}) {
   const config = useMemexConfig().data;
   const inPlace = openedInPlaceVault(config);
   const librarianOn = useUiStore((state) => state.brainEnabled) && !inPlace;
@@ -65,6 +66,7 @@ export function LibrarianScreen() {
         The Librarian keeps your Library tidy on its own schedule: it files new notes and suggests moves for
         you to approve. It never rewrites what you wrote, and secure and locked notes never leave this Mac.
       </p>
+      {before}
       <SetupChoiceGroup
         label="Librarian"
         value={librarianOn ? "on" : "off"}
@@ -92,6 +94,7 @@ export function LibrarianScreen() {
       <p className="setup-local-note">
         Models for chat come the first time you open Chat. Everything else is in Settings → AI Models.
       </p>
+      {after}
     </>
   );
 }

@@ -2,10 +2,12 @@ import { expect, test } from "bun:test";
 
 import {
   type AppHost,
+  type HostFirstRun,
   aboutBody,
   DEFAULT_ABOUT_LABEL,
   DEFAULT_CONNECTIONS_LEAD,
   DEFAULT_DOCK_ROW,
+  DEFAULT_INLINE_NAME,
   DEFAULT_PRODUCT_NAME,
   DEFAULT_UPDATES_WORDS,
   aboutLabel,
@@ -13,14 +15,24 @@ import {
   connectionsLead,
   createHostRegistry,
   dockRow,
+  hostSetupStep,
+  hostThemeFamily,
   hostVersion,
+  inlineName,
+  mascotShown,
   navFootLabel,
   notesOn,
   notesSectionTag,
   paneBlocks,
+  plainFirstRun,
   plainPaneHeads,
+  productMark,
   productName,
   registerHost,
+  setupOrder,
+  setupStepBlocks,
+  setupStepWords,
+  setupThemeChoice,
   updatesWords,
 } from "./registry";
 
@@ -151,4 +163,89 @@ test("a block can only go in a pane that takes blocks, before or after its body"
   ]) {
     expect(() => createHostRegistry().register({ paneBlocks: [bad as never] })).toThrow("Host pane blocks");
   }
+});
+
+test("standalone Rotli keeps its wordmark, its theme family and its quokka", () => {
+  expect(inlineName()).toBe("rotli");
+  expect(DEFAULT_INLINE_NAME).toBe("rotli");
+  expect(hostThemeFamily()).toBeNull();
+  expect(mascotShown()).toBe(true);
+  expect(productMark()).toBeNull();
+});
+
+test("a host's name stands in for the wordmark, unless it gives its own", () => {
+  expect(inlineName({ words: { productName: "Synthetic App" } })).toBe("Synthetic App");
+  expect(inlineName({ words: { productName: "Synthetic App", inlineName: "synthetic" } })).toBe("synthetic");
+  expect(inlineName({})).toBe("rotli");
+});
+
+test("a host picks the starting theme family and can retire the quokka for its own mark", () => {
+  const mark = () => null;
+  const host: AppHost = { themeFamily: "ocean", mascot: "none", productMark: mark };
+  expect(hostThemeFamily(host)).toBe("ocean");
+  expect(mascotShown(host)).toBe(false);
+  expect(productMark(host)).toBe(mark);
+  expect(mascotShown({ mascot: "quokka" })).toBe(true);
+});
+
+test("an unknown theme family or mascot is refused at registration", () => {
+  expect(() => createHostRegistry().register({ themeFamily: "neon" as never })).toThrow("theme family");
+  expect(() => createHostRegistry().register({ mascot: "otter" as never })).toThrow("mascot");
+  expect(() => createHostRegistry().register({ productMark: "<svg/>" as never })).toThrow("product mark");
+  expect(() => createHostRegistry().register({ themeFamily: "grove", mascot: "none" })).not.toThrow();
+});
+
+test("a host's first run: its order, its steps, blocks and words, and Rotli's own without one", () => {
+  const Body = () => null;
+  const host: AppHost = {
+    firstRun: {
+      plain: true,
+      order: ["you", "synthetic-tools", "vault"],
+      steps: [{ id: "synthetic-tools", label: "Tools", title: "Pick your tools.", Body }],
+      blocks: [{ step: "vault", place: "before", Block: Body }],
+      words: { vault: { label: "Connect", primary: "Finish setup" } },
+      themeChoice: false,
+    },
+  };
+  expect(() => createHostRegistry().register(host)).not.toThrow();
+  expect(setupOrder(host)).toEqual(["you", "synthetic-tools", "vault"]);
+  expect(plainFirstRun(host)).toBe(true);
+  expect(hostSetupStep("synthetic-tools", host)?.title).toBe("Pick your tools.");
+  expect(hostSetupStep("vault", host)).toBeNull();
+  expect(setupStepBlocks("vault", "before", host)).toHaveLength(1);
+  expect(setupStepBlocks("vault", "after", host)).toEqual([]);
+  expect(setupStepWords("vault", host)).toEqual({ label: "Connect", primary: "Finish setup" });
+  expect(setupStepWords("you", host)).toEqual({});
+  expect(setupThemeChoice(host)).toBe(false);
+  // with no order, Rotli's four come first and the host's steps after
+  expect(setupOrder({ firstRun: { steps: host.firstRun!.steps! } })).toEqual([
+    "you",
+    "vault",
+    "librarian",
+    "shortcuts",
+    "synthetic-tools",
+  ]);
+  // standalone
+  expect(setupOrder(null)).toEqual(["you", "vault", "librarian", "shortcuts"]);
+  expect(plainFirstRun(null)).toBe(false);
+  expect(setupThemeChoice(null)).toBe(true);
+});
+
+test("a first run that can't be followed is refused at registration", () => {
+  const Body = () => null;
+  const step = (id: string) => ({ id, label: id, title: id, Body });
+  const refused = (firstRun: HostFirstRun) => () => createHostRegistry().register({ firstRun });
+  expect(refused({ order: ["vault", "you"] })).toThrow('starts with "you"');
+  expect(refused({ order: ["you", "librarian"] })).toThrow('holds "vault"');
+  expect(refused({ order: ["you", "vault", "nowhere"] })).toThrow("Unknown first-run steps: nowhere");
+  expect(refused({ order: ["you", "vault", "vault"] })).toThrow("named twice");
+  expect(refused({ steps: [step("vault")] })).toThrow("none of them a built-in step's");
+  expect(refused({ steps: [step("a"), step("a")] })).toThrow("unique ids");
+  // a saved phase reads back only host:<letters, digits, _ and ->
+  for (const id of ["tools.v2", "my tools", ""])
+    expect(refused({ order: ["you", id, "vault"], steps: [step(id)] })).toThrow("letters, digits");
+  expect(refused({ order: ["you", "vault"], steps: [step("a")] })).toThrow("left out of the order: a");
+  expect(
+    refused({ order: ["you", "vault"], blocks: [{ step: "librarian", place: "before", Block: Body }] }),
+  ).toThrow("a step in the order: librarian");
 });
