@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 const CALL: &str = "ROTLI_TEST_CLI_CALL";
+/// A host's welcome note, handed to the headless entry as a host's binary does.
+const WELCOME: &str = "ROTLI_TEST_CLI_WELCOME";
 const ANSWER: &str = "ROTLI_TEST_CLI_ANSWER=";
 
 /// The child's half; a no-op in an ordinary test run. `["mcp-tool", name,
@@ -18,6 +20,12 @@ const ANSWER: &str = "ROTLI_TEST_CLI_ANSWER=";
 fn cli_child() {
     let Ok(call) = std::env::var(CALL) else { return };
     let argv: Vec<String> = serde_json::from_str(&call).unwrap();
+    if let Ok(welcome) = std::env::var(WELCOME) {
+        // what a host's main does before run_with_host; no headless command
+        // here, so the entry only takes the words and answers None
+        let words = crate::HostWords { welcome_note: Some(welcome), ..crate::HostWords::default() };
+        assert_eq!(crate::run_headless_with_host(&["rotli".into()], words), None);
+    }
     let result = match argv.first().map(String::as_str) {
         Some("mcp-tool") => call_mcp_tool(&argv[1], &serde_json::from_str(&argv[2]).unwrap()),
         _ => run_cli(&argv),
@@ -52,6 +60,11 @@ impl World {
 
     /// One `rotli` process: `pin` is its `ROTLI_CORPUS_ROOT`, if any.
     fn call(&self, pin: Option<&Path>, argv: &[&str]) -> Result<Value, String> {
+        self.call_with(pin, argv, None)
+    }
+
+    /// The same, as a host's binary that hands its welcome note to the CLI.
+    fn call_with(&self, pin: Option<&Path>, argv: &[&str], welcome: Option<&str>) -> Result<Value, String> {
         let name = format!("{}::cli_child", module_path!().split_once("::").unwrap().1);
         let mut child = std::process::Command::new(std::env::current_exe().unwrap());
         child
@@ -62,6 +75,10 @@ impl World {
             .env_remove("ROTLI_CORPUS_ROOT");
         if let Some(pin) = pin {
             child.env("ROTLI_CORPUS_ROOT", pin);
+        }
+        child.env_remove(WELCOME);
+        if let Some(welcome) = welcome {
+            child.env(WELCOME, welcome);
         }
         let output = child.output().unwrap();
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -95,6 +112,40 @@ fn tree(root: &Path) -> Vec<PathBuf> {
     }
     found.sort();
     found
+}
+
+/// The files a vault's Inbox holds, by name.
+fn inbox(vault: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(vault.join("Inbox"))
+        .map(|entries| entries.flatten().map(|entry| entry.file_name().to_string_lossy().into_owned()).collect())
+        .unwrap_or_default();
+    names.sort();
+    names
+}
+
+/// A vault the CLI makes gets the same first note the app's would: the
+/// host's, when its binary hands its words to the headless entry; Rotli's in
+/// the standalone build, as before (host-seams.md, "The welcome note").
+#[test]
+fn a_vault_the_cli_makes_gets_the_hosts_welcome_note() {
+    let world = World::new();
+    let rotli = world.folder("standalone-notes");
+    world.write(Some(&rotli), "First").unwrap();
+    assert!(inbox(&rotli).iter().any(|name| name == "welcome-to-rotli.md"), "{:?}", inbox(&rotli));
+    if owns_shared_state() {
+        return;
+    }
+    let hosted = world.folder("hosted-notes");
+    world
+        .call_with(
+            Some(&hosted),
+            &["notes", "create", "--title", "First", "--body", "Synthetic body."],
+            Some("# Welcome to Synthetic\n\nA synthetic host's first note.\n"),
+        )
+        .unwrap();
+    let names = inbox(&hosted);
+    assert!(names.iter().any(|name| name == "welcome-to-synthetic.md"), "{names:?}");
+    assert!(!names.iter().any(|name| name.starts_with("welcome-to-rotli")), "{names:?}");
 }
 
 /// The reported bug: the first write turned an empty folder into a vault with
