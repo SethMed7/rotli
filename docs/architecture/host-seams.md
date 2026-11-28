@@ -1155,8 +1155,10 @@ Rotli gives the slots and the order; what goes in them is the host's. With no
   scene behind Skip's folder prompt, and a thank-you card of words alone. The
   folder step becomes a row ("Notes folder" and its own button): picking a
   folder stays on the step, and the step's primary moves on once a folder is
-  chosen. A vault the build already has (a host's scratch vault, say) counts
-  as chosen. Every rule is scoped under `[data-look="plain"]`, so the
+  chosen. Only a folder picked in this setup counts: a vault the build
+  already has, a host's scratch vault included, does not (the owner,
+  2026-11-28), so Finish waits for a pick as in the approved mock. The pick is
+  kept through Back and on again; a relaunch mid-setup asks again. Every rule is scoped under `[data-look="plain"]`, so the
   standalone screens keep their CSS untouched. Re-cut from the private
   merge thread's plain first run, behind this option.
 - **`order`**: the step ids in order, Rotli's (`you`, `vault`, `librarian`,
@@ -1350,7 +1352,8 @@ This list says only what was run.
   - Browser lane, synthetic host (`e2e/host-identity.spec.ts` with
     `?plain`): two steps with the host's words, its tool cards in You and no
     theme choice, companion, scenery or intro; the folder step's Finish held
-    until both the host's connect row and a folder say yes; the words-only
+    until both the host's connect row and a folder say yes, a vault the build
+    already has not counting; the words-only
     thank-you; Back through a host's own step; Skip's folder prompt with no
     scene. The plain tests failed on the previous commit.
   - The plain steps in all eight families, light and dark, captured for

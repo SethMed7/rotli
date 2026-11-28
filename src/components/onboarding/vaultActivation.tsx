@@ -136,6 +136,7 @@ export function VaultActivation({
   onboarding = false,
   allowCurrent = false,
   onDone,
+  picked = null,
   onPicked,
   onBack,
   onSkip,
@@ -145,9 +146,13 @@ export function VaultActivation({
   onboarding?: boolean;
   allowCurrent?: boolean;
   onDone?: () => void | Promise<void>;
+  /** The folder a plain first run's row picked in this setup, by name. Only a
+   * pick counts: a vault the build already has (a host's scratch vault) does
+   * not (the owner, 2026-11-28). */
+  picked?: string | null;
   /** A plain first run's folder row (host/registry.ts, HostFirstRun): a pick
    * stays on this step and calls this; the primary then calls onDone. */
-  onPicked?: () => void | Promise<void>;
+  onPicked?: (name: string) => void | Promise<void>;
   onBack?: () => void;
   /** A plain first run's "Skip the rest" (setupFlow.tsx). */
   onSkip?: () => void;
@@ -163,15 +168,12 @@ export function VaultActivation({
   // outside setup no Librarian screen follows, so a new vault asks here
   const [librarian, setLibrarian] = useState<"on" | "off">("on");
   const [current, setCurrent] = useState<CorpusRefView | null>(null);
-  // the folder a plain first run's row picked, by name
-  const [picked, setPicked] = useState<string | null>(null);
   // in setup, whether the Librarian works here is the next screen's question
   const { choose, busy, setBusy, error, chooseLabel } = useVaultChoice({
     librarian: () => (onboarding ? useUiStore.getState().brainEnabled : librarian === "on"),
     onDone: rows
       ? async (path) => {
-          setPicked(path.split("/").filter(Boolean).pop() ?? path);
-          await onPicked?.();
+          await onPicked?.(path.split("/").filter(Boolean).pop() ?? path);
         }
       : onDone,
     onBeforeSwitch,
@@ -202,7 +204,7 @@ export function VaultActivation({
     }
   };
 
-  const folder = picked ?? (current ? current.absPath.split("/").pop() || "this vault" : null);
+  const folder = rows ? picked : null;
   // the row's step moves on once a folder is chosen and the host's blocks allow it
   const canFinish = folder !== null && ready && !busy;
   const primary = rows ? () => void (canFinish && keepCurrent()) : () => void choose();

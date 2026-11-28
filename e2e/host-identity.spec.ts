@@ -144,3 +144,25 @@ test("Skip setup on a plain first run asks for a folder alone, with no scene", a
   ).toHaveCount(0);
   await expectNoQuokka(page);
 });
+
+test("a vault the build already has isn't a chosen folder: Finish waits for a pick", async ({ page }) => {
+  await asHost(page, "/?onboarding&plain");
+  await expect(page.getByRole("heading", { name: "Make Example Host yours." })).toBeVisible();
+  // a host's first launch has its scratch vault bound already
+  await page.evaluate(
+    async (url) => (await import(url)).useVaultStore.getState().setStatus("configured"),
+    "/src/state/vault.ts",
+  );
+  await page.getByRole("button", { name: /^Connect Example Sync/ }).click();
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  const finish = page.getByRole("button", { name: /^Finish setup/ });
+  await expect(page.getByRole("button", { name: "Choose folder…" })).toBeVisible();
+  await expect(finish).toBeDisabled();
+  await page.getByRole("button", { name: "Choose folder…" }).click();
+  await expect(finish).toBeEnabled();
+  // a folder picked in this setup stays chosen through Back and on again
+  await page.getByRole("button", { name: /^Back/ }).click();
+  await page.getByRole("button", { name: /^Connect Example Sync/ }).click();
+  await expect(page.getByRole("button", { name: "Choose another…" })).toBeVisible();
+  await expect(finish).toBeEnabled();
+});
