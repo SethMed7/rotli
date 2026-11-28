@@ -1,4 +1,4 @@
-import catalog from "../assets/welcome.json";
+import catalog from "../assets/welcome.json" with { type: "json" };
 import { type SeedEntry, welcomeSetFor } from "../host/hostContent";
 import { type AppHost, appHost, DEFAULT_PRODUCT_NAME, productName } from "../host/registry";
 import { PLATFORM, type Platform } from "../lib/featurePolicy";

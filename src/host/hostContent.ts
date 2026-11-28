@@ -3,7 +3,7 @@
 // the checks run at registration; the registry (./registry.ts) holds them.
 // docs/architecture/host-seams.md, "The seed set", "What's new" and "The look"
 
-import catalog from "../assets/welcome.json";
+import catalog from "../assets/welcome.json" with { type: "json" };
 import { THEME_FAMILIES, type ThemeFamily } from "../state/themeChoices";
 
 /** One note a host seeds into a new vault's Welcome folder: its file name

@@ -2,7 +2,7 @@
 // changes (src/assets/whats-new.json, bundled so Rotli Web needs no fetch),
 // shown once. Pure: the dialog asks `whatsNewDecision` and records the version.
 
-import bundled from "../assets/whats-new.json";
+import bundled from "../assets/whats-new.json" with { type: "json" };
 import { type AppHost, appHost } from "../host/registry";
 
 export type Platform = "mac" | "web";
