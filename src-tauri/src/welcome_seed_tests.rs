@@ -1,0 +1,200 @@
+//! The seed set under Rotli's words and under a synthetic host's
+//! (docs/architecture/host-seams.md, "The seed set"). The words are passed in,
+//! so these run the same under any app identifier.
+
+use std::fs;
+use std::path::Path;
+
+use super::*;
+use crate::app_identity::usable_words;
+use crate::corpus::CorpusStore;
+use crate::memex::scaffold_memex_with;
+use crate::welcome_lessons::seed_welcome_with;
+
+const HOST: &str = "Example Host";
+
+fn named() -> HostWords {
+    HostWords { product_name: Some(HOST.into()), ..HostWords::default() }
+}
+
+fn hosts_own_set() -> HostWords {
+    HostWords {
+        welcome_note: Some("# Start here\n\nExample Host keeps your notes as files.\n\n- [ ] Read this\n".into()),
+        welcome_lessons: Some(vec![
+            SeedNote { filename: "1 · Capture.md".into(), body: "# Capture\n\nWrite it down.\n".into() },
+            SeedNote { filename: "2 · Find.md".into(), body: "# Find\n\nSearch for it.\n".into() },
+        ]),
+        ..named()
+    }
+}
+
+/// Every Markdown file a new vault holds, by relative path.
+fn markdown(root: &Path) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let rel = path.strip_prefix(root).unwrap().to_string_lossy().into_owned();
+            if rel.starts_with(".rotli") {
+                continue;
+            }
+            if path.is_dir() {
+                stack.push(path);
+            } else if rel.ends_with(".md") {
+                out.push((rel, fs::read_to_string(&path).unwrap()));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// A new vault made the way the folder panel makes one, with `set`.
+fn new_vault(set: &SeedSet) -> (tempfile::TempDir, CorpusStore, Vec<String>) {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("vault");
+    scaffold_memex_with(&root, set).unwrap();
+    let mut store = CorpusStore::open(root).unwrap();
+    let seeded = seed_welcome_with(&mut store, set).unwrap();
+    (tmp, store, seeded.note_ids)
+}
+
+#[test]
+fn rotlis_words_seed_rotlis_catalog_exactly_whatever_else_a_host_says() {
+    let catalog = rotli_catalog();
+    let words = HostWords { shared_state: "Synthetic refusal.".into(), ..HostWords::default() };
+    for set in [seed_for(&HostWords::default()), seed_for(&words)] {
+        assert!(set.own);
+        assert_eq!(set.welcome_rel(), WELCOME_PRESET_FILE);
+        assert_eq!((set.welcome.body.as_str(), set.welcome.rotlis), (catalog[0].2, true));
+        let lessons: Vec<_> = set.lessons.iter().map(|l| (l.id.as_str(), l.filename.as_str(), l.body.as_str())).collect();
+        assert_eq!(lessons, catalog[1..]);
+        assert!(set.lessons.iter().all(|l| l.rotlis));
+        assert_eq!(set.map, "# MAP\n\nThe index of this Rotli vault.\n");
+        assert_eq!(set.first_note, None);
+    }
+}
+
+/// Rotli's text goes into a host's name by replacing "Rotli", so every
+/// "Rotli" in the catalog must mean the running app. A new one is a choice:
+/// add it here if it does, or say it another way.
+#[test]
+fn the_catalog_says_rotli_only_where_it_means_the_app() {
+    let lines: Vec<String> = rotli_catalog()
+        .iter()
+        .flat_map(|(_, filename, body)| std::iter::once(*filename).chain(body.lines()))
+        .filter(|line| line.contains("Rotli"))
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            "Welcome to Rotli.md",
+            "# Welcome to Rotli",
+            "1. Change this sentence. Rotli saves as you type: the small dot above the note dims while you write and fills in again once the change is on disk. There is nothing to press.",
+            "- **Library** is where Rotli organizes lasting notes.",
+            "Type `| Step | Owner |` on a fresh line and press Enter; Rotli adds the divider row for you.",
+        ]
+    );
+    assert!(rotli_catalog().iter().all(|(_, _, body)| !body.contains("rotli")), "a lower-case rotli needs a decision too");
+}
+
+#[test]
+fn a_hosts_own_set_fills_a_new_vault_and_rotlis_never_appears() {
+    let set = seed_for(&hosts_own_set());
+    assert!(!set.own);
+    assert_eq!(set.welcome_rel(), "wiki/Welcome/Start here.md");
+    let (tmp, mut store, ids) = new_vault(&set);
+    let files = markdown(&tmp.path().join("vault"));
+    let names: Vec<&str> = files.iter().map(|(rel, _)| rel.as_str()).collect();
+    assert_eq!(
+        names,
+        ["MAP.md", "inbox.md", "wiki/Welcome/1 · Capture.md", "wiki/Welcome/2 · Find.md", "wiki/Welcome/Start here.md"]
+    );
+    assert!(files.iter().all(|(_, text)| !text.contains("Rotli")), "{files:#?}");
+    assert_eq!(fs::read_to_string(tmp.path().join("vault/MAP.md")).unwrap(), "# MAP\n\nThe index of this Example Host vault.\n");
+    // the welcome note first, then the lessons, each a note the sidebar shows
+    let listed = store.list().unwrap();
+    let title = |id: &String| listed.notes.iter().find(|n| &n.id == id).map(|n| n.title.clone()).unwrap();
+    assert_eq!(ids.iter().map(title).collect::<Vec<_>>(), ["Start here", "Capture", "Find"]);
+    // the app opens the welcome note by the same path it was written to
+    assert_eq!(store.wire_id_of(&set.welcome_rel()).unwrap(), ids[0]);
+    // a second call writes nothing and keeps every id
+    let again = seed_welcome_with(&mut store, &set).unwrap();
+    assert_eq!((again.created, again.note_ids), (false, ids));
+}
+
+#[test]
+fn a_host_that_only_names_itself_gets_rotlis_set_in_its_name() {
+    let set = seed_for(&named());
+    assert!(!set.own);
+    assert_eq!(set.welcome.filename, "Welcome to Example Host.md");
+    assert!(set.welcome.body.starts_with("# Welcome to Example Host\n"));
+    assert!(set.welcome.body.contains("Example Host saves as you type"));
+    assert_eq!(set.lessons.len(), 3);
+    assert!(set.lessons[0].body.contains("Example Host adds the divider row"));
+    assert!([&set.welcome].into_iter().chain(&set.lessons).all(|note| !note.rotlis));
+    // a plain notes folder (the CLI's) starts with the same welcome note
+    assert_eq!(set.first_note.as_deref(), Some(set.welcome.body.as_str()));
+
+    let (tmp, store, ids) = new_vault(&set);
+    let files = markdown(&tmp.path().join("vault"));
+    assert!(!tmp.path().join("vault").join(WELCOME_PRESET_FILE).exists());
+    assert!(files.iter().any(|(rel, _)| rel == "wiki/Welcome/Welcome to Example Host.md"));
+    assert!(files.iter().all(|(_, text)| !text.contains("Rotli")), "{files:#?}");
+    assert_eq!(ids.len(), 4);
+    drop(store);
+}
+
+#[test]
+fn a_hosts_text_never_takes_rotlis_history() {
+    // a lesson on disk that is Rotli's own, current body stays as it is under
+    // a host: the host's copy has no history to refresh from
+    let set = seed_for(&named());
+    let (_tmp, mut store, ids) = new_vault(&set);
+    let rotlis_writing = rotli_catalog()[1].2;
+    store.write(&ids[1], rotlis_writing).unwrap();
+    seed_welcome_with(&mut store, &set).unwrap();
+    assert_eq!(store.read(&ids[1]).unwrap().body, rotlis_writing);
+}
+
+#[test]
+fn a_host_set_that_cant_be_seeded_falls_back_to_rotlis_in_its_name() {
+    let (kept, usable) = usable_words(hosts_own_set());
+    assert!(usable);
+    assert_eq!(kept, hosts_own_set());
+    let lesson = |filename: &str, body: &str| SeedNote { filename: filename.into(), body: body.into() };
+    for lessons in [
+        vec![lesson("a.txt", "# A\n")],
+        vec![lesson("../a.md", "# A\n")],
+        vec![lesson(".a.md", "# A\n")],
+        vec![lesson("a.md", "no heading\n")],
+        vec![lesson("a.md", "# A\n"), lesson("A.md", "# B\n")],
+        vec![lesson("a.md", "# A\n"), lesson("b.md", "# A\n")],
+        vec![lesson("a.md", "# Start here\n")],
+    ] {
+        let (words, usable) = usable_words(HostWords { welcome_lessons: Some(lessons.clone()), ..hosts_own_set() });
+        assert!(!usable, "{lessons:?}");
+        assert_eq!(words.welcome_lessons, None);
+        assert_eq!(seed_for(&words).lessons.len(), 3);
+    }
+    let (words, usable) = usable_words(HostWords { welcome_note: Some("Start here\n".into()), ..named() });
+    assert_eq!((words.welcome_note, usable), (None, false));
+    // no lessons at all is a choice, not a mistake
+    let (words, usable) = usable_words(HostWords { welcome_lessons: Some(vec![]), ..named() });
+    assert!(usable);
+    assert!(seed_for(&words).lessons.is_empty());
+}
+
+#[test]
+fn a_welcome_titles_file_name_is_always_a_plain_file() {
+    for (title, file) in [
+        ("Start here", "Start here.md"),
+        ("A/B: notes?", "A-B- notes-.md"),
+        ("..hidden", "hidden.md"),
+        ("   ", "Welcome.md"),
+    ] {
+        assert_eq!(file_for(title), file, "{title:?}");
+    }
+}

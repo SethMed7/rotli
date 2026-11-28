@@ -12,6 +12,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Host builds can seed a new vault with their own notes.** For apps built on
+  Rotli's shell: `HostWords::welcome_note` and the new `welcome_lessons` (with
+  `registerHost({ welcome })` for the page) are the notes a new vault starts
+  with, whether it comes from first run's folder step, Settings › Open welcome
+  folder, or the command line. A host that only names itself gets Rotli's
+  welcome note and lessons in its own name. Standalone Rotli seeds exactly the
+  same files as before.
+- **Host builds show their own What's new, or none.** For apps built on Rotli's
+  shell: Rotli's release highlights no longer appear over a host's Home after
+  first run or in its palette. A host can bring its own highlights, keyed by
+  its own version, with `registerHost({ whatsNew })`. Standalone Rotli's What's
+  new is unchanged.
+- **Host builds' Settings no longer say "Rotli".** For apps built on Rotli's
+  shell: General, Appearance, Keybindings, Security, AI Models and Location now
+  use the host's name. A host can rename Rotli's theme family
+  (`themeFamilyNames`); without a name it reads "Warm". `check:product-name`
+  now fails any "Rotli" on a Settings screen or in an action title that doesn't
+  go through the host's words. Standalone Rotli reads exactly as before.
+
 - **Host builds can keep Rotli's commands to Rotli's own webviews.** For apps
   built on Rotli's shell: `src-tauri/app-commands.json` lists every app command
   and Rotli's webview labels, and `docs/architecture/host-seams.md` shows the

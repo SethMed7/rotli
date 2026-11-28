@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  isActionTitle,
   moduleLoadReads,
   namesTheApp,
   productNameFailures,
@@ -145,6 +146,96 @@ describe("check:product-name", () => {
         { categories, allowed: { "src/a.tsx": { Rotli: { category: "rotli-name", count: 2 } } } },
       )[0],
     ).toContain("appears 1 time(s) in src/a.tsx, not 2");
+  });
+
+  // The strings a host's screens showed while the allowlist kept them
+  // (2026-11-28): a category says why a word is Rotli's, not that a host never
+  // draws it, and the Finder row was filed as standalone-only though a host
+  // shows it. Each row is a Settings file, a theme family name or an action's
+  // title, so the screen decides, whatever the category.
+  test("on a screen a host shows, only defaults, keyed and parity-pinned keep a Rotli", () => {
+    const allowlist = {
+      categories: {
+        "rotli-name": "",
+        maintainers: "",
+        "standalone-only": "",
+        "web-only": "",
+        "dev-only": "",
+        defaults: "",
+        keyed: "",
+        "parity-pinned": "",
+      },
+      hostScreens: {
+        files: [
+          "src/components/settingsSurface.tsx",
+          "src/components/settings/",
+          "src/state/themeChoices.ts",
+        ],
+        categories: ["defaults", "keyed", "parity-pinned"],
+      },
+    };
+    const missed: [file: string, text: string, category: string, actionTitle?: boolean][] = [
+      [
+        "src/components/settings/finderQuickActionSettings.tsx",
+        "Open in Rotli from Finder",
+        "standalone-only",
+      ],
+      ["src/components/settings/ambientSettings.tsx", "Quiet music from the Rotli studio", "rotli-name"],
+      ["src/components/settings/linkFormatSettings.tsx", "Rotli’s own format.", "rotli-name"],
+      ["src/state/themeChoices.ts", "Rotli", "rotli-name"],
+      ["src/keys/appLinkActions.ts", "What’s new in Rotli", "rotli-name", true],
+      [
+        "src/components/settingsSurface.tsx",
+        "Older versions of Rotli could leave a secure note",
+        "maintainers",
+      ],
+      ["src/components/settingsSurface.tsx", "Rotli reviews these boundaries", "maintainers"],
+      ["src/components/settingsSurface.tsx", "Rotli Web reads and saves them there.", "web-only"],
+      ["src/components/settings/connectionsSettings.tsx", "Use Rotli for your docs", "dev-only"],
+    ];
+    for (const [file, text, category, actionTitle] of missed) {
+      const found = { [file]: [{ text, line: 1, ...(actionTitle ? { actionTitle } : {}) }] };
+      const failures = productNameFailures(found, {
+        ...allowlist,
+        allowed: { [file]: { [text]: category } },
+      });
+      expect(failures, `${file}: ${text}`).toHaveLength(1);
+      expect(failures[0]).toContain(`so "${category}" can't keep it`);
+    }
+    // a host word's own default, and a matched sentence, stay
+    for (const category of ["defaults", "keyed", "parity-pinned"]) {
+      const found = { "src/components/settings/aboutPane.tsx": [{ text: "Rotli is a notes app", line: 1 }] };
+      const allowed = { "src/components/settings/aboutPane.tsx": { "Rotli is a notes app": category } };
+      expect(productNameFailures(found, { ...allowlist, allowed })).toEqual([]);
+    }
+    // off those screens a category still keeps its text
+    const breve = { "src/components/breve/brevePdfTheme.tsx": [{ text: "Rotli linen", line: 1 }] };
+    expect(
+      productNameFailures(breve, {
+        ...allowlist,
+        allowed: { "src/components/breve/brevePdfTheme.tsx": { "Rotli linen": "rotli-name" } },
+      }),
+    ).toEqual([]);
+    expect(
+      productNameFailures({}, { ...allowlist, hostScreens: { files: [], categories: ["made-up"] } })[0],
+    ).toContain('hostScreens names no category "made-up"');
+  });
+
+  test("an action's title is found wherever the action is registered", () => {
+    const source = [
+      'registerAction({ id: "a", title: "What’s new in Rotli", run });',
+      'registerAction({ id: "b", title: `Open ${x} in Rotli`, run });',
+      'const other = { title: "Rotli elsewhere" };',
+      'registerAction({ id: "c", title: `${productName()} help`, detail: "Rotli detail", run });',
+    ].join("\n");
+    const found = tsLiterals("src/keys/x.ts", source);
+    expect(found.filter((item) => item.actionTitle).map((item) => item.text)).toEqual([
+      "What’s new in Rotli",
+      "in Rotli",
+    ]);
+    expect(found.find((item) => item.text === "Rotli elsewhere")?.actionTitle).toBeUndefined();
+    expect(found.find((item) => item.text === "Rotli detail")?.actionTitle).toBeUndefined();
+    expect(typeof isActionTitle).toBe("function");
   });
 
   test("the tree passes with its allowlist", async () => {

@@ -5,6 +5,7 @@
 
 import type { CSSProperties } from "react";
 
+import { appHost, productName } from "../../host/registry";
 import {
   ambientSources,
   type AmbientPrefs,
@@ -125,7 +126,7 @@ export function AmbientSection({
         <Toggle
           on={prefs.enabled}
           title="Ambient audio"
-          desc="Quiet music from the Rotli studio, played from the player above the sidebar's footer. A video or anything else playing in a tab takes over, and the music comes back when it stops. Off: the player shows only while a tab is playing."
+          desc={`Quiet music${appHost() ? "" : ` from the ${productName()} studio`}, played from the player above the sidebar's footer. A video or anything else playing in a tab takes over, and the music comes back when it stops. Off: the player shows only while a tab is playing.`}
           onChange={toggle}
         />
       </div>

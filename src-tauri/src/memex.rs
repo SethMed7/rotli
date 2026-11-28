@@ -759,6 +759,10 @@ pub const WELCOME_PRESET_FILE: &str = "Welcome to Rotli.md";
 /// Returns the new memex id. Drives onboarding's "create a new brain" path;
 /// refuses a non-empty folder.
 pub fn scaffold_memex(root: &Path) -> Result<String, String> {
+    scaffold_memex_with(root, crate::welcome_seed::seed())
+}
+
+pub(crate) fn scaffold_memex_with(root: &Path, set: &crate::welcome_seed::SeedSet) -> Result<String, String> {
     if root.exists() && !dir_has_no_real_entries(root) {
         return Err(format!("Pick an empty folder — {} starts a fresh vault there.", crate::app_identity::product_name()));
     }
@@ -781,14 +785,8 @@ pub fn scaffold_memex(root: &Path) -> Result<String, String> {
         &root.join("inbox.md"),
         &format!("# Inbox\n\n{INBOX_MARK}\n"),
     )?;
-    atomic_write(
-        &root.join("MAP.md"),
-        "# MAP\n\nThe index of this Rotli vault.\n",
-    )?;
-    atomic_write(
-        &root.join(WELCOME_PRESET_FILE),
-        crate::welcome_lessons::welcome_body(),
-    )?;
+    // MAP.md and the welcome note: Rotli's, or a host's (welcome_seed.rs)
+    set.write_into(root, atomic_write)?;
     // the memex is a TEXT tree; binaries live in the gitignored storage/ (referenced
     // by storage: links), and .rotli/ is rotli's rebuildable sidecar.
     atomic_write(&root.join(".gitignore"), "storage/\n.rotli/\n")?;

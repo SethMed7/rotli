@@ -218,3 +218,90 @@ test("the folder step's keyboard chord waits for the host's blocks, like its but
   await press();
   await expect(page.getByText("3 of 4")).toBeVisible();
 });
+
+/** A host's plain first run, start to finish, into a new vault. */
+async function firstRunIntoNewVault(page: Page, path: string) {
+  await asHost(page, path);
+  await page.getByRole("button", { name: /^Connect Example Sync/ }).click();
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await page.getByRole("button", { name: "Choose folder…" }).click();
+  await page.getByRole("button", { name: /^Finish setup/ }).click();
+  const thanks = page.getByRole("dialog", { name: "Thank you for trying Example Host" });
+  await thanks.getByRole("button").last().click();
+  await expect(thanks).toHaveCount(0);
+}
+
+/** The rows of Main's Welcome folder, opened if it isn't. */
+async function welcomeFolderRows(page: Page): Promise<string[]> {
+  const folder = page.locator(".main-tree [data-main-folder='1']", { hasText: "Welcome" });
+  await expect(folder).toBeVisible();
+  if ((await folder.getAttribute("aria-expanded")) !== "true") await folder.click();
+  return page
+    .locator(".main-tree [data-main-id][data-note-id]")
+    .evaluateAll((rows) => rows.map((row) => (row.textContent ?? "").trim()));
+}
+
+test("a new vault under a host starts with the host's own seed notes, and no Rotli What's new", async ({
+  page,
+}) => {
+  await firstRunIntoNewVault(page, "/?onboarding&plain&seed");
+  await expect(page.getByRole("tab", { selected: true })).toContainText("Start here");
+  const rows = await welcomeFolderRows(page);
+  expect(rows).toEqual(expect.arrayContaining(["Start here", "Capture", "Find"]));
+  expect(rows.join("\n")).not.toMatch(/Welcome to Rotli|Writing|Organizing and finding/);
+  // nothing pops over Home, and the palette has no Rotli What's new to open
+  await expect(page.getByRole("dialog", { name: /What’s new/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /Search notes and actions/ }).click();
+  await page.getByPlaceholder("Search notes, files, chats, actions…").fill("What’s new");
+  await expect(page.locator(".prow", { hasText: "What’s new" })).toHaveCount(0);
+});
+
+test("a host that only names itself gets Rotli's welcome set in its own name", async ({ page }) => {
+  await firstRunIntoNewVault(page, "/?onboarding&plain");
+  await expect(page.getByRole("tab", { selected: true })).toContainText("Welcome to Example Host");
+  await expect(page.locator(".cm-content").last()).toContainText("Example Host saves as you type");
+  await expect(page.locator(".cm-content").last()).not.toContainText("Rotli");
+  const rows = await welcomeFolderRows(page);
+  expect(rows).toEqual(
+    expect.arrayContaining([
+      "Welcome to Example Host",
+      "Writing",
+      "Organizing and finding",
+      "AI and privacy",
+    ]),
+  );
+  expect(rows.join("\n")).not.toContain("Rotli");
+});
+
+test("a host's own What's new opens from the palette at its own version", async ({ page }) => {
+  await asHost(page, "/?whatsnew");
+  await page.getByRole("button", { name: /Search notes and actions/ }).click();
+  await page.getByPlaceholder("Search notes, files, chats, actions…").fill("What’s new");
+  await page.locator(".prow", { hasText: "What’s new in Example Host" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "What’s new in Example Host 2.0.0" });
+  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  await expect(dialog).toContainText("Synthetic tools");
+  // no changelog of its own given, so no link to Rotli's
+  await expect(dialog.getByRole("button", { name: "See everything new" })).toHaveCount(0);
+});
+
+test("no Settings pane names Rotli under a host", async ({ page }) => {
+  await asHost(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page.getByRole("button", { name: "About Example Host", exact: true })).toBeVisible();
+  const panes = await page
+    .locator(".set-nav button:not(.set-back)")
+    .evaluateAll((buttons) => buttons.map((b) => (b.textContent ?? "").trim()).filter(Boolean));
+  expect(panes.length).toBeGreaterThan(8);
+  for (const pane of panes) {
+    await page.getByRole("button", { name: pane, exact: true }).first().click();
+    const said = await page.evaluate(() => {
+      const root = document.querySelector(".settings") ?? document.body;
+      const attributes = [...root.querySelectorAll("[aria-label],[title],[placeholder]")].map((el) =>
+        ["aria-label", "title", "placeholder"].map((name) => el.getAttribute(name) ?? "").join(" "),
+      );
+      return [(root as HTMLElement).innerText, ...attributes].join("\n");
+    });
+    expect(said.match(/.*rotli.*/gi) ?? [], pane).toEqual([]);
+  }
+});

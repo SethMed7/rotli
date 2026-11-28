@@ -3,6 +3,7 @@
 // shown once. Pure: the dialog asks `whatsNewDecision` and records the version.
 
 import bundled from "../assets/whats-new.json";
+import { type AppHost, appHost } from "../host/registry";
 
 export type Platform = "mac" | "web";
 
@@ -118,4 +119,47 @@ export function whatsNewDecision(input: {
     version: upgraded ? unseenRelease(input.notes, input.onboardingVersion, input.current) : null,
     record: true,
   };
+}
+
+/** What's new in this build: its highlights, the version they are read
+ * against, and where the full changelog is. */
+export interface WhatsNewSource {
+  notes: WhatsNew;
+  current: string;
+  changelogUrl: string | null;
+}
+
+/** Rotli's own highlights at Rotli's version; under a host, the host's own
+ * (`AppHost.whatsNew`, at its `words.version`), or null: Rotli's releases
+ * aren't the host's, so a host that brings none shows none
+ * (docs/architecture/host-seams.md, "What's new"). */
+export function whatsNewSource(
+  rotliVersion: string,
+  host: AppHost | null = appHost(),
+): WhatsNewSource | null {
+  if (!host) return { notes: WHATS_NEW, current: rotliVersion, changelogUrl: CHANGELOG_URL };
+  const version = host.words?.version;
+  if (!host.whatsNew || !version) return null;
+  return {
+    notes: parseWhatsNew(host.whatsNew.notes),
+    current: version,
+    changelogUrl: host.whatsNew.changelogUrl ?? null,
+  };
+}
+
+/** The launch check under `source`. A host's `onboardingVersion` counts
+ * Rotli's versions, not the host's, so under a host only the last version
+ * seen decides: a first launch records quietly, a later update shows. */
+export function whatsNewOnLaunch(
+  source: WhatsNewSource,
+  ui: { lastSeenVersion: string; onboarded: boolean; onboardingVersion: string },
+  hosted: boolean,
+): { version: string | null; record: boolean } {
+  return whatsNewDecision({
+    current: source.current,
+    lastSeen: ui.lastSeenVersion,
+    onboarded: ui.onboarded,
+    onboardingVersion: hosted ? "" : ui.onboardingVersion,
+    notes: source.notes,
+  });
 }

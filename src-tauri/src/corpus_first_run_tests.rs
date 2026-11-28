@@ -43,11 +43,25 @@ fn first_run_creates_inbox_and_one_welcome_note() {
     let body = "# Welcome to Synthetic\n\nA synthetic first note.\n";
     let words = crate::app_identity::HostWords { welcome_note: Some(body.into()), ..Default::default() };
     let (_other, mut host) = bare();
-    host.first_run(words.welcome_note.as_deref()).unwrap();
+    host.first_run(crate::welcome_seed::seed_for(&words).first_note.as_deref()).unwrap();
     let list = host.list().unwrap();
     assert_eq!((list.notes.len(), list.notes[0].title.as_str()), (1, "Welcome to Synthetic"));
     let rel = &host.index[&list.notes[0].id];
     assert_eq!(rel, "Inbox/welcome-to-synthetic.md");
     let text = fs::read_to_string(host.root().join(rel)).unwrap();
     assert_eq!(text.split_once("\n---\n\n").unwrap().1, body);
+}
+
+/// A host that only names itself: its plain folder (the CLI's) starts with
+/// Rotli's welcome note in its name, as its new vaults do (welcome_seed.rs).
+#[test]
+fn a_named_hosts_first_note_is_rotlis_in_its_name() {
+    let words = crate::app_identity::HostWords { product_name: Some("Example Host".into()), ..Default::default() };
+    let (_dir, mut host) = bare();
+    host.first_run(crate::welcome_seed::seed_for(&words).first_note.as_deref()).unwrap();
+    let list = host.list().unwrap();
+    assert_eq!((list.notes.len(), list.notes[0].title.as_str()), (1, "Welcome to Example Host"));
+    assert_eq!(host.index[&list.notes[0].id], "Inbox/welcome-to-example-host.md");
+    let body = host.read(&list.notes[0].id).unwrap().body;
+    assert!(body.contains("Example Host saves as you type") && !body.contains("Rotli"));
 }

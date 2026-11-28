@@ -87,7 +87,7 @@ test("without notes, Settings drops every notes pane and keeps the rest", () => 
 
 test("a host pane can never take a Rotli pane's id", () => {
   for (const { id } of BUILTIN_NAV) {
-    expect(() => settingsNav("desktop", { settingsPanes: [pane(id)] })).toThrow("already Rotli's");
+    expect(() => settingsNav("desktop", { settingsPanes: [pane(id)] })).toThrow("already a built-in pane's");
   }
 });
 

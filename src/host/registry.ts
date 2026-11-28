@@ -10,6 +10,7 @@
 import type { ComponentType, ReactNode } from "react";
 
 import { THEME_FAMILIES, type ThemeFamily } from "../state/themeChoices";
+import { type HostContent, validateHostContent } from "./hostContent";
 
 /** A Settings row's glyph, the same shape as Rotli's own (components/glyphs). */
 export type HostGlyph = (props: { size?: number }) => ReactNode;
@@ -142,7 +143,7 @@ export interface HostFirstRun {
   themeChoice?: boolean;
 }
 
-export interface AppHost {
+export interface AppHost extends HostContent {
   /** Whether notes are part of this app. False: the window is Settings, with
    * no notes panes and no way back to notes. Default true. */
   notes?: boolean;
@@ -210,6 +211,7 @@ export function createHostRegistry(): HostRegistry {
         throw new Error("A host's product mark is a component that takes a size");
       if (next.mascot !== undefined && next.mascot !== "quokka" && next.mascot !== "none")
         throw new Error('A host\'s mascot is "quokka" or "none"');
+      validateHostContent(next);
       host = Object.freeze({
         ...next,
         settingsPanes: Object.freeze([...(next.settingsPanes ?? [])]),

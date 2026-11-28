@@ -58,6 +58,7 @@ import {
   productName,
   updatesWords,
 } from "../host/registry";
+import { themeFamilyName } from "../host/themeNames";
 import { resolveChord, useBindingsStore } from "../keys/bindings";
 import { chordFromEvent, formatChord } from "../keys/chords";
 import {
@@ -398,7 +399,7 @@ function UpdatesSection() {
         <Toggle
           on={autoUpdateCheck}
           title="Check for updates automatically"
-          desc="Rotli asks its release page for the newest version shortly after it opens and a few times a day, then marks the Settings button when there is one. Nothing downloads until you choose Install at the foot of this menu."
+          desc={`${productName()} asks its release page for the newest version shortly after it opens and a few times a day, then marks the Settings button when there is one. Nothing downloads until you choose Install at the foot of this menu.`}
           onChange={() => setAutoUpdateCheck(!autoUpdateCheck)}
         />
       </div>
@@ -796,7 +797,8 @@ function GeneralPane() {
       <WelcomeSettings disabled={memexConfig.data?.developmentReadOnly ?? import.meta.env.DEV} />
       <VaultPassSettings native={PLATFORM === "desktop"} pass={ALIAS_PASS} />
       <VaultPassSettings native={PLATFORM === "desktop"} pass={LINK_PASS} />
-      <FinderQuickActionSettings native={quickActionAvailable()} />
+      {/* the Quick Action is the standalone app's; a host adds none, so the row has nothing to offer */}
+      {OWNS_SHARED_STATE && !appHost() && <FinderQuickActionSettings native={quickActionAvailable()} />}
       {PLATFORM === "desktop" ? (
         <UpdatesSection />
       ) : (
@@ -1008,12 +1010,12 @@ function AppearancePane() {
       <h4 className="sethead">Theme family</h4>
       <p className="lead">Each family includes a light and dark workspace, tuned as a pair.</p>
       <div className="famrow">
-        {THEME_FAMILY_PRESENTATIONS.map(({ family, label, description, lightLabel, darkLabel }) => {
+        {THEME_FAMILY_PRESENTATIONS.map(({ family, description, lightLabel, darkLabel }) => {
           const selected = themeFamily === family;
           return (
             <button
               type="button"
-              key={label}
+              key={family}
               className={selected ? "famcard sel" : "famcard"}
               aria-pressed={selected}
               onClick={() => pickFamily(family)}
@@ -1021,7 +1023,7 @@ function AppearancePane() {
               <WorkspacePreview
                 environments={[previewEnvironment(family, "light"), previewEnvironment(family, "dark")]}
               />
-              <span className="famlabel">{label}</span>
+              <span className="famlabel">{themeFamilyName(family)}</span>
               <span className="famcaption">{description || `${lightLabel} and ${darkLabel}`}</span>
             </button>
           );
@@ -1116,7 +1118,7 @@ function AppearancePane() {
       <Seg
         value={syntaxPalette}
         options={[
-          ["rotli", "Rotli"],
+          ["rotli", themeFamilyName("warm")],
           ["mono", "Monochrome"],
         ]}
         onPick={setSyntaxPalette}
@@ -1286,7 +1288,7 @@ function LocationPane() {
       <>
         <PaneHead title="Location" char="local" motif="location" />
         <p className="lead">
-          Your notes stay in the folder you connected on this computer. Rotli Web reads and saves them there.
+          {`Your notes stay in the folder you connected on this computer. ${appHost() ? productName() : `${productName()} Web`} reads and saves them there.`}
         </p>
       </>
     );
@@ -1359,15 +1361,14 @@ function LocationPane() {
       {isDev && developmentReadOnly && (
         <p className="setnote">
           This production-selected vault is visible only so the development shell can boot. It stays
-          read-only. Create or open a vault in the setup screen to give <b>Rotli (dev)</b> its own isolated
-          binding without changing production&rsquo;s choice.
+          read-only. Create or open a vault in the setup screen to give <b>{`${productName()} (dev)`}</b> its
+          own isolated binding without changing production&rsquo;s choice.
         </p>
       )}
       {isDev && !developmentReadOnly && (
         <p className="setnote">
-          This folder is selected only for <b>Rotli (dev)</b>. Its files are real and writable; production
-          Rotli keeps its own vault binding. Development-only appearance and window state stay in the app
-          cache.
+          This folder is selected only for <b>{`${productName()} (dev)`}</b>
+          {`. Its files are real and writable; production ${productName()} keeps its own vault binding. Development-only appearance and window state stay in the app cache.`}
         </p>
       )}
 
@@ -1491,7 +1492,7 @@ function BrainPane() {
     return (
       <>
         <PaneHead title="The Librarian" char="knowledge" motif="librarian" />
-        <p className="setnote">The Librarian is available in Rotli for Mac.</p>
+        <p className="setnote">{`The Librarian is available in ${productName()} for Mac.`}</p>
       </>
     );
   return <DesktopBrainPane />;
@@ -2564,7 +2565,7 @@ function ModelsPane() {
           Official routes only, with no hidden workaround
         </h4>
         <p className="setnote">
-          {`${productName()} enables a connected provider only through that company’s published client or integration route. Authentication stays in the official app on this Mac: ${productName()} does not present provider logins, copy credentials, or replay browser sessions. Provider terms can change and this is not a legal guarantee; Rotli reviews these boundaries and disables a route instead of silently working around a restriction.`}
+          {`${productName()} enables a connected provider only through that company’s published client or integration route. Authentication stays in the official app on this Mac: ${productName()} does not present provider logins, copy credentials, or replay browser sessions. Provider terms can change and this is not a legal guarantee; ${productName()} reviews these boundaries and disables a route instead of silently working around a restriction.`}
         </p>
         <p className="setnote">
           <b>Antigravity</b> runs through Google&rsquo;s official ACP agent (the registry build), never the
@@ -2593,7 +2594,7 @@ function ModelsPane() {
           onChanged={() => void queryClient.invalidateQueries({ queryKey: ["chat", "models"] })}
         />
       ) : (
-        <p className="setnote">Local models are available in Rotli for Mac.</p>
+        <p className="setnote">{`Local models are available in ${productName()} for Mac.`}</p>
       )}
 
       <section className="aisection">
@@ -2835,9 +2836,9 @@ function SecurityPane() {
         lived before and lifts the git ignore — but only after the secret-looking content is gone.
       </p>
       <p className="setnote">
-        Older versions of Rotli could leave a secure note sitting in intake instead of Secure notes. When
-        that&rsquo;s the case, <b>Librarian Activity</b> shows the affected notes and offers a one-click move
-        into the protected folder — words untouched, nothing shown to any AI.
+        {`Older versions${appHost() ? "" : ` of ${productName()}`} could leave a secure note sitting in intake instead of Secure notes. When that’s the case,`}{" "}
+        <b>Librarian Activity</b> shows the affected notes and offers a one-click move into the protected
+        folder — words untouched, nothing shown to any AI.
       </p>
     </>
   );

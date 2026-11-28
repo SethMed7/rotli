@@ -12,6 +12,8 @@ use tempfile::TempDir;
 const CALL: &str = "ROTLI_TEST_CLI_CALL";
 /// A host's welcome note, handed to the headless entry as a host's binary does.
 const WELCOME: &str = "ROTLI_TEST_CLI_WELCOME";
+/// A host's name, handed over the same way.
+const NAME: &str = "ROTLI_TEST_CLI_NAME";
 const ANSWER: &str = "ROTLI_TEST_CLI_ANSWER=";
 
 /// The child's half; a no-op in an ordinary test run. `["mcp-tool", name,
@@ -20,10 +22,11 @@ const ANSWER: &str = "ROTLI_TEST_CLI_ANSWER=";
 fn cli_child() {
     let Ok(call) = std::env::var(CALL) else { return };
     let argv: Vec<String> = serde_json::from_str(&call).unwrap();
-    if let Ok(welcome) = std::env::var(WELCOME) {
+    let (welcome, name) = (std::env::var(WELCOME).ok(), std::env::var(NAME).ok());
+    if welcome.is_some() || name.is_some() {
         // what a host's main does before run_with_host; no headless command
         // here, so the entry only takes the words and answers None
-        let words = crate::HostWords { welcome_note: Some(welcome), ..crate::HostWords::default() };
+        let words = crate::HostWords { welcome_note: welcome, product_name: name, ..crate::HostWords::default() };
         assert_eq!(crate::run_headless_with_host(&["rotli".into()], words), None);
     }
     let result = match argv.first().map(String::as_str) {
@@ -65,6 +68,11 @@ impl World {
 
     /// The same, as a host's binary that hands its welcome note to the CLI.
     fn call_with(&self, pin: Option<&Path>, argv: &[&str], welcome: Option<&str>) -> Result<Value, String> {
+        self.call_as(pin, argv, welcome, None)
+    }
+
+    /// The same, as a host's binary that hands its welcome note and its name.
+    fn call_as(&self, pin: Option<&Path>, argv: &[&str], welcome: Option<&str>, host_name: Option<&str>) -> Result<Value, String> {
         let name = format!("{}::cli_child", module_path!().split_once("::").unwrap().1);
         let mut child = std::process::Command::new(std::env::current_exe().unwrap());
         child
@@ -76,9 +84,12 @@ impl World {
         if let Some(pin) = pin {
             child.env("ROTLI_CORPUS_ROOT", pin);
         }
-        child.env_remove(WELCOME);
+        child.env_remove(WELCOME).env_remove(NAME);
         if let Some(welcome) = welcome {
             child.env(WELCOME, welcome);
+        }
+        if let Some(host_name) = host_name {
+            child.env(NAME, host_name);
         }
         let output = child.output().unwrap();
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -125,7 +136,7 @@ fn inbox(vault: &Path) -> Vec<String> {
 
 /// A vault the CLI makes gets the same first note the app's would: the
 /// host's, when its binary hands its words to the headless entry; Rotli's in
-/// the standalone build, as before (host-seams.md, "The welcome note").
+/// the standalone build, as before (host-seams.md, "The seed set").
 #[test]
 fn a_vault_the_cli_makes_gets_the_hosts_welcome_note() {
     let world = World::new();
@@ -146,6 +157,25 @@ fn a_vault_the_cli_makes_gets_the_hosts_welcome_note() {
     let names = inbox(&hosted);
     assert!(names.iter().any(|name| name == "welcome-to-synthetic.md"), "{names:?}");
     assert!(!names.iter().any(|name| name.starts_with("welcome-to-rotli")), "{names:?}");
+}
+
+/// A host that names itself and gives no note of its own: the vault the CLI
+/// makes starts with Rotli's welcome note in the host's name, the same note a
+/// new vault from the app's folder panel holds (host-seams.md, "The seed set").
+#[test]
+fn a_vault_the_cli_makes_for_a_named_host_gets_rotlis_note_in_its_name() {
+    if owns_shared_state() {
+        return;
+    }
+    let world = World::new();
+    let hosted = world.folder("named-notes");
+    world
+        .call_as(Some(&hosted), &["notes", "create", "--title", "First", "--body", "Synthetic body."], None, Some("Synthetic Host"))
+        .unwrap();
+    let names = inbox(&hosted);
+    assert!(names.iter().any(|name| name == "welcome-to-synthetic-host.md"), "{names:?}");
+    let text = fs::read_to_string(hosted.join("Inbox/welcome-to-synthetic-host.md")).unwrap();
+    assert!(text.contains("Synthetic Host saves as you type") && !text.contains("Rotli"), "{text}");
 }
 
 /// The reported bug: the first write turned an empty folder into a vault with

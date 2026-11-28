@@ -2750,7 +2750,7 @@ impl CorpusStore {
             store.ensure_reserved_folders()?;
         }
         if fresh && !read_only {
-            store.first_run(crate::app_identity::welcome_note())?;
+            store.first_run(crate::welcome_seed::seed().first_note.as_deref())?;
         }
         Ok(store)
     }
@@ -3980,7 +3980,7 @@ impl CorpusStore {
     }
 
     /// First run: the corpus is born with Inbox and ONE warm welcome note, a
-    /// host's own when it supplied one (`HostWords::welcome_note`).
+    /// host's when it runs one (`welcome_seed::SeedSet::first_note`).
     /// No demo notes on disk — the in-memory demo corpus stays browser-only.
     fn first_run(&mut self, host_note: Option<&str>) -> Result<(), String> {
         fs::create_dir_all(self.root.join("Inbox")).map_err(|e| format!("create Inbox: {e}"))?;

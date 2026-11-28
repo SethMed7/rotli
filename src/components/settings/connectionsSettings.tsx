@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 
 import { WEB_SEARCH_PROVIDERS, webSearchProviderInfo } from "../../ai/searchProvider";
-import { connectionsLead, productName } from "../../host/registry";
+import { appHost, connectionsLead, inlineName, productName } from "../../host/registry";
 import { COMING_SOON_CAPTION } from "../../lib/featurePolicy";
 import { useUiStore } from "../../state/ui";
 import { CheckGlyph, CopyGlyph } from "../glyphs";
@@ -18,16 +18,17 @@ import { useCopyState } from "./useCopyState";
  * vault instead of the repo — planning + documentation you organize in rotli,
  * the README the only thing that stays in the repo. Copy-first; you refine the
  * wording to taste (the maintainer, 2026-07-07). */
-export const CLAUDE_DOCS_COMMAND = `When you create or update documentation for this project, keep it in my Rotli
+export const claudeDocsCommand =
+  () => `When you create or update documentation for this project, keep it in my ${productName()}
 vault — NOT this repo. The README is the ONLY doc that stays in the repo.
 
-• Before writing a new doc, ask me: "rotli or repo?" (the README always → repo).
-• When a doc goes to rotli, never write a file into the vault yourself and never
-  write frontmatter (rotli owns it). Write the Markdown body to a temp file, then run:
+• Before writing a new doc, ask me: "${inlineName()} or repo?" (the README always → repo).
+• When a doc goes to ${inlineName()}, never write a file into the vault yourself and never
+  write frontmatter (${inlineName()} owns it). Write the Markdown body to a temp file, then run:
       /Applications/Rotli.app/Contents/MacOS/rotli notes create --title "<title>" \\
         --body-file <temp file> --main main:<Project>
-  <Project> is this project's name, e.g. Rotli. If that Main folder doesn't exist
-  yet, make it first with the same binary: folders create --name <Project>. rotli files the note
+  <Project> is this project's name, e.g. ${productName()}. If that Main folder doesn't exist
+  yet, make it first with the same binary: folders create --name <Project>. ${inlineName()} files the note
   and I keep it under my <Project> folder in Main.
 • Do not create or leave project docs in this repo's docs/ folder.`;
 
@@ -121,35 +122,41 @@ function ClaudeDocsExtension() {
       <p className="setnote">
         {`Extend ${productName()}’s corpus workflows without giving another service ownership of your notes.`}
       </p>
-      <div className="claudecmd">
-        <div className="claudecmd-intro">
-          <h4>Use Rotli for your docs</h4>
-          <p className="plugdesc">
-            Paste this into Claude Code in any project and your planning + docs land in Rotli instead of the
-            repo — everything but the README.
-          </p>
-        </div>
-        <div className="claudecmd-shell">
-          <div className="claudecmd-toolbar">
-            <span>Claude Code instruction</span>
-            <button
-              type="button"
-              className={`claudecmd-copy ${copyState}`}
-              onClick={() => void copy(CLAUDE_DOCS_COMMAND)}
-              aria-label={
-                copyState === "copied" ? "Copied Claude Code instruction" : "Copy Claude Code instruction"
-              }
-            >
-              {copyState === "copied" ? <CheckGlyph size={13} /> : <CopyGlyph size={13} />}
-              <span>{copyState === "copied" ? "Copied" : copyState === "failed" ? "Try again" : "Copy"}</span>
-            </button>
+      {/* the guide runs Rotli's own binary by its path; a host's isn't Rotli's to name */}
+      {!appHost() && (
+        <div className="claudecmd">
+          <div className="claudecmd-intro">
+            <h4>{`Use ${productName()} for your docs`}</h4>
+            <p className="plugdesc">
+              {`Paste this into Claude Code in any project and your planning + docs land in ${productName()} instead of the repo — everything but the README.`}
+            </p>
           </div>
-          <pre className="claudecmd-block">{CLAUDE_DOCS_COMMAND}</pre>
+          <div className="claudecmd-shell">
+            <div className="claudecmd-toolbar">
+              <span>Claude Code instruction</span>
+              <button
+                type="button"
+                className={`claudecmd-copy ${copyState}`}
+                onClick={() => void copy(claudeDocsCommand())}
+                aria-label={
+                  copyState === "copied" ? "Copied Claude Code instruction" : "Copy Claude Code instruction"
+                }
+              >
+                {copyState === "copied" ? <CheckGlyph size={13} /> : <CopyGlyph size={13} />}
+                <span>
+                  {copyState === "copied" ? "Copied" : copyState === "failed" ? "Try again" : "Copy"}
+                </span>
+              </button>
+            </div>
+            <pre className="claudecmd-block">{claudeDocsCommand()}</pre>
+          </div>
+          <span className={`claudecmd-status ${copyState === "failed" ? "failed" : ""}`} aria-live="polite">
+            {copyState === "failed"
+              ? `${productName()} couldn’t access the clipboard. Try copying again.`
+              : ""}
+          </span>
         </div>
-        <span className={`claudecmd-status ${copyState === "failed" ? "failed" : ""}`} aria-live="polite">
-          {copyState === "failed" ? `${productName()} couldn’t access the clipboard. Try copying again.` : ""}
-        </span>
-      </div>
+      )}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { hotkeyHint } from "../lib/hotkeyHint";
-import { WELCOME_LESSON_COUNT, openWelcome, welcomeUsesMemory } from "../services/welcome";
+import { openWelcome, welcomeLessonCount, welcomeUsesMemory } from "../services/welcome";
 import { startTour } from "../state/tour";
 
 /** A read-only native vault cannot take the notes; the browser twin always
@@ -39,7 +39,7 @@ export function WelcomeSettings({ disabled = false }: { disabled?: boolean }) {
     <>
       <h4 className="sethead">Welcome folder</h4>
       <p className="lead">
-        Every new vault starts with a Welcome folder in Main: the welcome note and {WELCOME_LESSON_COUNT}{" "}
+        Every new vault starts with a Welcome folder in Main: the welcome note and {welcomeLessonCount()}{" "}
         short lessons, all ordinary notes. Edit them, or delete the folder when you are done. Opening it again
         restores any lesson you removed.
       </p>
