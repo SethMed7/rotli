@@ -452,8 +452,22 @@ rotli_lib::run_with_host(rotli_lib::AppHost::new(context).words(rotli_lib::HostW
   folder there scaffolds a memex with `Welcome to Rotli.md` and its lessons
   from `src/assets/welcome.json`, as does Settings → Open welcome folder for the
   lessons. `welcome_note` doesn't reach that catalog.
-- Only the app reads host words. The headless CLI never calls `run_with_host`,
-  so an empty folder it opens first gets Rotli's note.
+- **A vault the CLI makes gets the host's note too.** The headless CLI runs
+  before `run_with_host`, so a host's binary hands it the same words through
+  `rotli_lib::run_headless_with_host(&args, words)`, in place of
+  `run_headless_if_requested`; an empty folder the CLI turns into notes (see
+  "The command line makes no unmarked vault") is then seeded with the host's
+  note, under its own file name, and never `welcome-to-rotli.md`. A host that
+  calls `run_headless_if_requested` still gets Rotli's note there. Standalone
+  Rotli's binary is unchanged.
+
+```rust
+let args: Vec<String> = std::env::args().collect();
+if let Some(status) = rotli_lib::run_headless_with_host(&args, words()) {
+    std::process::exit(status);
+}
+rotli_lib::run_with_host(rotli_lib::AppHost::new(context).words(words()));
+```
 
 **For a host repinning:** `HostWords` is a public struct, so a new field can
 break a host's literal. A host that builds `HostWords { … }` must set every
@@ -1207,8 +1221,9 @@ Everything left saying "Rotli" is listed in
   Rotli (dev) and the agent card.
 - **What models read** (`model-read`): prompts, tool descriptions and tool
   results. Rewording them needs the model evals.
-- **The headless CLI and MCP server** (`cli-mcp`), which never read host
-  words.
+- **The headless CLI and MCP server** (`cli-mcp`): their sentences are
+  Rotli's command line's. They take a host's words only for the welcome note
+  of a vault they make (`run_headless_with_host`).
 - **The vault's format** (`vault-format`): folder names such as
   "Trash (Rotli)", `MAP.md`'s first line, the format version's wording.
 - **Matched words** (`keyed`, `parity-pinned`): sentences another side
@@ -1342,6 +1357,16 @@ shows "Hide …" only, since it leaves system-wide chords out.
 ## Proof
 
 This list says only what was run.
+
+- **The CLI's welcome note under a host** (2026-11-28, tests only).
+  `a_vault_the_cli_makes_gets_the_hosts_welcome_note`
+  (`workspace_host_pin_tests.rs`) runs `notes create` in its own process on an
+  empty pinned folder: without host words it seeds `welcome-to-rotli.md` (the
+  standalone build); under `ROTLI_APP_IDENTIFIER=com.example.host`, handed a
+  synthetic note through `run_headless_with_host`, it seeds
+  `welcome-to-synthetic.md` and no `welcome-to-rotli*`. It failed to compile
+  before the entry existed, and with an entry that ignored the words it
+  seeded `welcome-to-rotli.md`.
 
 - **The words everywhere, the look, and the name guard** (2026-11-28, tests
   and the browser lane; no native build launched).

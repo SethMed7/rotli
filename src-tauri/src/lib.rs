@@ -2825,3 +2825,12 @@ fn launch(mut context: tauri::Context<tauri::Wry>, host_plugins: Vec<tauri::plug
 pub fn run_headless_if_requested(args: &[String]) -> Option<i32> {
     workspace::run_if_requested(args)
 }
+
+/// The same entry for a host build: its words first, so a vault the CLI makes
+/// gets the host's welcome note as one the app makes does (host-seams.md,
+/// "The welcome note"). A host's binary calls it before `run_with_host`, with
+/// the same words.
+pub fn run_headless_with_host(args: &[String], words: HostWords) -> Option<i32> {
+    app_identity::set_host_words(words);
+    workspace::run_if_requested(args)
+}
