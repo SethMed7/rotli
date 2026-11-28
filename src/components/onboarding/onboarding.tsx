@@ -16,6 +16,7 @@ import {
   setupStepWords,
   setupThemeChoice,
 } from "../../host/registry";
+import { themeFamilyName } from "../../host/themeNames";
 import { resolveChord, useBindingsStore } from "../../keys/bindings";
 import { chordFromEvent, formatChord, toAccelerator } from "../../keys/chords";
 import { allActions, conflictFor, getAction, rebind, setDispatchSuspended } from "../../keys/registry";
@@ -252,19 +253,17 @@ function YouScreen({
             label="Theme"
             value={family}
             onChange={(next: ThemeFamily) => useUiStore.getState().setThemeFamily(next)}
-            options={THEME_FAMILY_PRESENTATIONS.map(
-              ({ family: optionFamily, label, lightLabel, darkLabel }) => ({
-                value: optionFamily,
-                title: label,
-                // the site's lit orbs, Light and Dark (the owner, 2026-09-30)
-                detail: (
-                  <span className="setup-theme-pair" aria-hidden="true">
-                    <span className="setup-orb" data-orb={`${optionFamily}-light`} title={lightLabel} />
-                    <span className="setup-orb" data-orb={`${optionFamily}-dark`} title={darkLabel} />
-                  </span>
-                ),
-              }),
-            )}
+            options={THEME_FAMILY_PRESENTATIONS.map(({ family: optionFamily, lightLabel, darkLabel }) => ({
+              value: optionFamily,
+              title: themeFamilyName(optionFamily),
+              // the site's lit orbs, Light and Dark (the owner, 2026-09-30)
+              detail: (
+                <span className="setup-theme-pair" aria-hidden="true">
+                  <span className="setup-orb" data-orb={`${optionFamily}-light`} title={lightLabel} />
+                  <span className="setup-orb" data-orb={`${optionFamily}-dark`} title={darkLabel} />
+                </span>
+              ),
+            }))}
           />
           <div className="setup-mode-row">
             <span>Mode</span>

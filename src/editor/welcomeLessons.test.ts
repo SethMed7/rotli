@@ -41,3 +41,34 @@ test("the welcome note teaches autosave and the real new-note chords", () => {
     "2. Press **⌘T** to create a note, or **⌘N** to choose what a new tab becomes.",
   );
 });
+
+test("standalone seeds exactly Rotli's catalog; a host its own set, or Rotli's in its name", async () => {
+  const { welcomeCatalog } = await import("./welcomeLessons");
+  expect(welcomeCatalog(null)).toBe(WELCOME_CATALOG);
+
+  const named = welcomeCatalog({ words: { productName: "Sample App" } });
+  expect(named.map((entry) => entry.title)).toEqual([
+    "Welcome to Sample App",
+    "Writing",
+    "Organizing and finding",
+    "AI and privacy",
+  ]);
+  expect(named[0]!.filename).toBe("Welcome to Sample App.md");
+  expect(named[0]!.body).toContain("Sample App saves as you type");
+  for (const entry of named) expect(`${entry.filename}\n${entry.body}`).not.toContain("Rotli");
+
+  const own = welcomeCatalog({
+    words: { productName: "Sample App" },
+    welcome: {
+      note: "# Begin\n\nA sample note.\n",
+      lessons: [{ filename: "i · Gather.md", body: "# Gather\n\nKeep it.\n" }],
+    },
+  });
+  expect(own.map((entry) => [entry.title, entry.filename])).toEqual([
+    ["Begin", "Begin.md"],
+    ["Gather", "i · Gather.md"],
+  ]);
+  // the same file name Rust's welcome_seed.rs gives a title
+  expect(welcomeCatalog({ welcome: { note: "# Q/R: plan*\n" } })[0]!.filename).toBe("Q-R- plan-.md");
+  expect(welcomeCatalog({ welcome: { lessons: [] } })).toHaveLength(1);
+});

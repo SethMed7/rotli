@@ -1,11 +1,13 @@
 // What's new (2026-09-28): after an update, the release's top changes in a
-// small card, once. The palette's "What's new in Rotli" reopens the newest.
-// Which highlights and when is lib/whatsNew.ts; this is the card.
+// small card, once. The palette's "What's new in …" reopens the newest.
+// Which highlights and when is lib/whatsNew.ts (a host brings its own or
+// none: whatsNewSource); this is the card.
 
 import { useEffect } from "react";
 
+import { appHost, productName } from "../host/registry";
 import { dispatch } from "../keys/registry";
-import { highlightsFor, platformNote, WHATS_NEW as NOTES, whatsNewDecision } from "../lib/whatsNew";
+import { highlightsFor, platformNote, whatsNewOnLaunch, whatsNewSource } from "../lib/whatsNew";
 import { useUiStore } from "../state/ui";
 import { hideWhatsNew, showWhatsNew, useWhatsNew } from "../state/whatsNew";
 import { WebDialogFrame } from "./webDialogFrame";
@@ -18,16 +20,11 @@ const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "
  * list of "new" things). */
 function useWhatsNewOnLaunch(): void {
   useEffect(() => {
-    const ui = useUiStore.getState();
-    const { version, record } = whatsNewDecision({
-      current: APP_VERSION,
-      lastSeen: ui.lastSeenVersion,
-      onboarded: ui.onboarded,
-      onboardingVersion: ui.onboardingVersion,
-      notes: NOTES,
-    });
+    const source = whatsNewSource(APP_VERSION);
+    if (!source) return;
+    const { version, record } = whatsNewOnLaunch(source, useUiStore.getState(), appHost() !== null);
     // seen as it shows: opening the changelog and quitting never repeats it
-    if (record) useUiStore.setState({ lastSeenVersion: APP_VERSION });
+    if (record) useUiStore.setState({ lastSeenVersion: source.current });
     if (version) showWhatsNew(version);
   }, []);
 }
@@ -35,7 +32,8 @@ function useWhatsNewOnLaunch(): void {
 export function WhatsNewDialog() {
   useWhatsNewOnLaunch();
   const version = useWhatsNew((s) => s.version);
-  const items = version ? highlightsFor(NOTES, version) : null;
+  const source = whatsNewSource(APP_VERSION);
+  const items = version && source ? highlightsFor(source.notes, version) : null;
   if (!version || !items) return null;
 
   const close = hideWhatsNew;
@@ -43,14 +41,16 @@ export function WhatsNewDialog() {
   return (
     <WebDialogFrame
       id="whats-new"
-      title={`What’s new in Rotli ${version}`}
+      title={`What’s new in ${productName()} ${version}`}
       className="whats-new-card"
       onClose={close}
       actions={
         <>
-          <button type="button" className="rename-btn" onClick={() => dispatch("app.changelog")}>
-            See everything new
-          </button>
+          {source?.changelogUrl && (
+            <button type="button" className="rename-btn" onClick={() => dispatch("app.changelog")}>
+              See everything new
+            </button>
+          )}
           <button type="button" className="rename-btn primary" onClick={close}>
             Got it
           </button>

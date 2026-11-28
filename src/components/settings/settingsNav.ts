@@ -126,7 +126,8 @@ export function settingsNav(
   );
   const taken = new Set<string>(BUILTIN_NAV.map((pane) => pane.id));
   for (const pane of host?.settingsPanes ?? []) {
-    if (taken.has(pane.id)) throw new Error(`Settings pane id ${JSON.stringify(pane.id)} is already Rotli's`);
+    if (taken.has(pane.id))
+      throw new Error(`Settings pane id ${JSON.stringify(pane.id)} is already a built-in pane's`);
     taken.add(pane.id);
     // hidden: no row, but still a known id, so a nav order naming it is skipped
     if (hidden.includes(pane.id)) continue;

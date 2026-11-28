@@ -9,6 +9,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { QUOKKA_STYLES } from "../brand/quokka";
+import { themeFamilyName } from "../host/themeNames";
 import {
   CHAT_NAVIGATOR_STYLES,
   resetUiForVaultSwitch,
@@ -20,8 +21,9 @@ import {
 
 describe("theme presentation", () => {
   test("organizes every environment as a complete light and dark family", () => {
-    // the default family leads the picker so key 1 is the first-run choice
-    expect(THEME_FAMILY_PRESENTATIONS.map((theme) => theme.label)).toEqual([
+    // the default family leads the picker so key 1 is the first-run choice;
+    // the names are what standalone Rotli shows (host/themeNames.ts)
+    expect(THEME_FAMILY_PRESENTATIONS.map((theme) => themeFamilyName(theme.family, null))).toEqual([
       "Rotli",
       "Paper & Charcoal",
       "Ocean",

@@ -50,7 +50,8 @@ export const THEME_FAMILY_PRESENTATIONS: readonly {
 }[] = [
   {
     family: "warm",
-    label: "Rotli",
+    // shown as Rotli's own name standalone (host/themeNames.ts)
+    label: "Warm",
     description: "Clay and cream by day, cocoa at night.",
     lightLabel: "Warm Light",
     darkLabel: "Warm Dark",

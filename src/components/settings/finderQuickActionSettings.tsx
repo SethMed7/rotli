@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 
+import { productName } from "../../host/registry";
 import {
   type QuickActionStatus,
   finderQuickActionSet,
@@ -69,10 +70,9 @@ export function QuickActionRow({
   const busy = view.kind === "busy";
   return (
     <>
-      <h4 className="sethead">Open in Rotli from Finder</h4>
+      <h4 className="sethead">{`Open in ${productName()} from Finder`}</h4>
       <p className="lead">
-        Adds “Open in Rotli” to Finder’s right-click menu, under Quick Actions. A file opens in a tab, and a
-        folder opens in its own window. Rotli changes nothing in Finder until you add it here.
+        {`Adds “Open in ${productName()}” to Finder’s right-click menu, under Quick Actions. A file opens in a tab, and a folder opens in its own window. ${productName()} changes nothing in Finder until you add it here.`}
       </p>
       {!native ? (
         <p className="setnote">In the Mac app.</p>
@@ -89,17 +89,17 @@ export function QuickActionRow({
           )}
           {status === "installed" && (
             <p className="setnote" role="status">
-              Added. Right-click a file or folder in Finder, then Quick Actions → Open in Rotli.
+              {`Added. Right-click a file or folder in Finder, then Quick Actions → Open in ${productName()}.`}
             </p>
           )}
           {status === "unavailable" && (
             <p className="setnote" role="status">
-              Rotli keeps this Quick Action, so this app doesn’t add one.
+              The Quick Action stays with the standalone app, so this app doesn’t add one.
             </p>
           )}
           {status === "theirs" && (
             <p className="setnote" role="status">
-              You already have a Quick Action named “Open in Rotli”, so Rotli leaves it alone.
+              {`You already have a Quick Action named “Open in ${productName()}”, so ${productName()} leaves it alone.`}
             </p>
           )}
           {status === "absent" && (

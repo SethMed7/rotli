@@ -6,7 +6,7 @@
 // (the owner, 2026-10-09: "when done with the onboarding … the change logs").
 
 import { setDockVisible, setHideOnBlur } from "../lib/tauri";
-import { highlightsFor, WHATS_NEW } from "../lib/whatsNew";
+import { highlightsFor, whatsNewSource } from "../lib/whatsNew";
 import { finishLeadsTo } from "../state/onboarding";
 import { useOnboardingThanks } from "../state/onboardingThanks";
 import { flushSettingsNow } from "../state/persist";
@@ -24,9 +24,13 @@ export function finishFirstRun(appVersion: string): void {
     useOnboardingThanks.getState().show();
     armSettingsHint();
   } else {
-    // seen as it shows, like the launch card (components/whatsNewDialog.tsx)
-    useUiStore.setState({ lastSeenVersion: appVersion });
-    if (highlightsFor(WHATS_NEW, appVersion)) showWhatsNew(appVersion);
+    // seen as it shows, like the launch card (components/whatsNewDialog.tsx);
+    // a host that brings no What's new shows none (lib/whatsNew.ts)
+    const source = whatsNewSource(appVersion);
+    if (source) {
+      useUiStore.setState({ lastSeenVersion: source.current });
+      if (highlightsFor(source.notes, source.current)) showWhatsNew(source.current);
+    }
   }
   ui.setOnboardingVersion(appVersion);
   ui.setOnboardingPhase("preferences");

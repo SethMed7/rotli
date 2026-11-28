@@ -36,6 +36,22 @@ describe("code-shape checker", () => {
     expect(result.stdout).toContain("cycle-free");
   });
 
+  // Playwright loads src modules under Node, which refuses a JSON import
+  // without the attribute (CI on #345: the Rotli Web lane failed to load).
+  test("rejects a JSON import in src without its type attribute", async () => {
+    const bare = await fixture({
+      "src/data.json": "{}\n",
+      "src/reader.ts": 'import data from "./data.json"; export const value = data;\n',
+    });
+    expect(bare.code).not.toBe(0);
+    expect(bare.stderr + bare.stdout).toContain('src/reader.ts: a JSON import needs with { type: "json" }');
+    const marked = await fixture({
+      "src/data.json": "{}\n",
+      "src/reader.ts": 'import data from "./data.json" with { type: "json" }; export const value = data;\n',
+    });
+    expect(marked.code).toBe(0);
+  });
+
   test("rejects production import cycles", async () => {
     const result = await fixture({
       "src/one.ts": "import './two';\n",

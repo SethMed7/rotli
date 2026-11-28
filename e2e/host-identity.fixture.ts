@@ -30,9 +30,35 @@ const ExampleMark = ({ size = 16 }: { size?: number }) =>
     h("circle", { cx: 8, cy: 8, r: 6, fill: "none", stroke: "currentColor", strokeWidth: 2 }),
   );
 
+/** `?seed`: the host's own notes for a new vault (host-seams.md, "The seed set"). */
+const SEED = {
+  note: "# Start here\n\nExample Host keeps every note as a plain file in the folder you chose.\n\n- [ ] Write a first note\n",
+  lessons: [
+    { filename: "1 · Capture.md", body: "# Capture\n\nWrite it down before it slips away.\n" },
+    { filename: "2 · Find.md", body: "# Find\n\nSearch finds every note by its words.\n" },
+  ],
+};
+
+/** `?whatsnew`: the host's own What's new, at its own version. */
+const WHATS_NEW = {
+  notes: {
+    "2.0.0": [
+      { title: "Synthetic tools", body: "Example Host's tools switch on in Settings." },
+      { title: "A calmer start", body: "Setup asks only what it needs." },
+    ],
+  },
+};
+
 const params = new URLSearchParams(location.search);
 registerHost({
-  words: { productName: "Example Host", aboutLabel: "About Example Host" },
+  words: {
+    productName: "Example Host",
+    aboutLabel: "About Example Host",
+    aboutBody: "Example Host keeps your notes as plain Markdown files in a folder you choose.",
+    ...(params.has("whatsnew") ? { version: "2.0.0" } : {}),
+  },
+  ...(params.has("seed") ? { welcome: SEED } : {}),
+  ...(params.has("whatsnew") ? { whatsNew: WHATS_NEW } : {}),
   themeFamily: "ocean",
   mascot: "none",
   productMark: ExampleMark,

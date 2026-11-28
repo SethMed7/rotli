@@ -47,6 +47,17 @@ for (const file of productionFiles) {
   }
 }
 
+// Playwright loads src modules under Node (an e2e spec imports a codec, and
+// its imports follow), and Node refuses a JSON import without the attribute.
+// Bun and Vite accept it either way, so every src module carries it.
+for (const file of productionFiles) {
+  if (!file.startsWith("src/")) continue;
+  const source = readFileSync(join(root, file), "utf8");
+  for (const match of source.matchAll(/^import[^;]*?from\s*["'][^"']+\.json["']([^;\n]*)/gm))
+    if (!/with\s*\{\s*type:\s*["']json["']\s*\}/.test(match[1] ?? ""))
+      violations.push(`${file}: a JSON import needs with { type: "json" } (Node loads src modules for e2e)`);
+}
+
 for (const file of [...productionFiles, ...testFiles]) {
   const source = readFileSync(join(root, file), "utf8");
   if (/\b(?:describe|test|it)\.(?:only|skip)\s*\(|\b(?:fdescribe|fit|xit|xdescribe)\s*\(/.test(source)) {

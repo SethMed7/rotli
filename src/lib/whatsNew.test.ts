@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  CHANGELOG_URL,
   compareVersions,
   highlightsFor,
   latestHighlights,
@@ -8,6 +9,8 @@ import {
   platformNote,
   WHATS_NEW,
   whatsNewDecision,
+  whatsNewOnLaunch,
+  whatsNewSource,
 } from "./whatsNew";
 
 const notes = {
@@ -137,5 +140,62 @@ describe("the bundled highlights", () => {
         "2.1.0": "not a list",
       }),
     ).toEqual({ "2.0.0": [{ title: "Kept", body: "ok", platform: "web" }] });
+  });
+});
+
+describe("What's new under a host (host-seams.md)", () => {
+  const hostNotes = { "2.0.0": [{ title: "Synthetic", body: "A host's change." }] };
+  const ui = (lastSeenVersion: string, onboardingVersion: string) => ({
+    lastSeenVersion,
+    onboarded: true,
+    onboardingVersion,
+  });
+
+  test("standalone keeps Rotli's highlights, at Rotli's version", () => {
+    expect(whatsNewSource("1.9.7", null)).toEqual({
+      notes: WHATS_NEW,
+      current: "1.9.7",
+      changelogUrl: CHANGELOG_URL,
+    });
+  });
+
+  test("a host that brings no What's new shows none, so Rotli's card never pops over its Home", () => {
+    // every exit reads this source: the launch card, setup's end, the palette
+    // and the changelog action (whatsNewDialog.tsx, firstRun.ts, appLinkActions.ts)
+    expect(whatsNewSource("1.9.7", {})).toBeNull();
+    expect(whatsNewSource("1.9.7", { words: { productName: "Example Host", version: "2.0.0" } })).toBeNull();
+    // what used to decide it: Rotli's notes, read against saved versions that
+    // a host's first run leaves behind, showed Rotli's newest release
+    expect(
+      whatsNewDecision({
+        current: "1.9.7",
+        lastSeen: "1.9.6",
+        onboarded: true,
+        onboardingVersion: "1.9.6",
+        notes: WHATS_NEW,
+      }).version,
+    ).toBe("1.9.7");
+  });
+
+  test("a host's own highlights at its own version: quiet on its first launch, shown after its update", () => {
+    const host = { words: { version: "2.0.0" }, whatsNew: { notes: hostNotes } };
+    const source = whatsNewSource("1.9.7", host)!;
+    expect(source).toEqual({ notes: hostNotes, current: "2.0.0", changelogUrl: null });
+    // Rotli's onboardingVersion counts Rotli's versions; it never decides a host's card
+    expect(whatsNewOnLaunch(source, ui("", "1.9.6"), true)).toEqual({ version: null, record: true });
+    expect(whatsNewOnLaunch(source, ui("", "2.0.0"), true)).toEqual({ version: null, record: true });
+    expect(whatsNewOnLaunch(source, ui("1.0.0", "1.9.6"), true)).toEqual({ version: "2.0.0", record: true });
+    expect(whatsNewOnLaunch(source, ui("2.0.0", "1.9.6"), true)).toEqual({ version: null, record: false });
+    expect(
+      whatsNewSource("1.9.7", {
+        ...host,
+        whatsNew: { notes: hostNotes, changelogUrl: "https://example.com/changes" },
+      })?.changelogUrl,
+    ).toBe("https://example.com/changes");
+    // a host's card never says "Rotli Web only": its highlights carry no platform
+    const marked = { "2.0.0": [{ title: "Web", body: "A web change.", platform: "web" as const }] };
+    const stripped = whatsNewSource("1.9.7", { ...host, whatsNew: { notes: marked } })?.notes["2.0.0"];
+    expect(stripped).toEqual([{ title: "Web", body: "A web change." }]);
+    expect(platformNote(stripped?.[0]?.platform)).toBeNull();
   });
 });

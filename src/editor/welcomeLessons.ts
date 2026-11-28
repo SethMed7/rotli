@@ -1,4 +1,6 @@
-import catalog from "../assets/welcome.json";
+import catalog from "../assets/welcome.json" with { type: "json" };
+import { type SeedEntry, welcomeSetFor } from "../host/hostContent";
+import { type AppHost, appHost, DEFAULT_PRODUCT_NAME, productName } from "../host/registry";
 import { PLATFORM, type Platform } from "../lib/featurePolicy";
 
 interface WelcomeEntry {
@@ -30,3 +32,16 @@ export function welcomeCatalogForPlatform(platform: Platform): readonly WelcomeE
 export const WELCOME_CATALOG: readonly WelcomeEntry[] = welcomeCatalogForPlatform(PLATFORM);
 export const WELCOME_NOTE: WelcomeEntry = WELCOME_CATALOG[0]!;
 export const WELCOME_LESSONS: readonly WelcomeEntry[] = WELCOME_CATALOG.slice(1);
+
+export { titleOf } from "../host/hostContent";
+
+/** The notes a new vault starts with in this build: Rotli's catalog, or under
+ * a host its own set (`AppHost.welcome`), any part it leaves out Rotli's in
+ * the host's name. Rust writes the same set into a vault on the Mac
+ * (src-tauri/src/welcome_seed.rs); this one seeds the browser twin and gives
+ * Settings its count. */
+export function welcomeCatalog(host: AppHost | null = appHost()): readonly SeedEntry[] {
+  if (!host) return WELCOME_CATALOG;
+  const name = productName(host);
+  return welcomeSetFor(WELCOME_CATALOG, host.welcome, (text) => text.replaceAll(DEFAULT_PRODUCT_NAME, name));
+}

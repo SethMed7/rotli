@@ -7,6 +7,7 @@
 import { type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { productName } from "../../host/registry";
 import { dispatch } from "../../keys/registry";
 import { useAnchoredPopoverBox } from "../../lib/popover";
 import { useUiStore } from "../../state/ui";
@@ -48,7 +49,9 @@ export function UpdateNote({ anchorRef }: { anchorRef: RefObject<HTMLSpanElement
     >
       <p className="update-note-title">Update available</p>
       <p className="update-note-body">
-        {version ? `Rotli ${version} is ready to install.` : "A new version of Rotli is ready to install."}
+        {version
+          ? `${productName()} ${version} is ready to install.`
+          : `A new version of ${productName()} is ready to install.`}
       </p>
       <div className="update-note-actions">
         <button type="button" className="ghostbtn" onClick={() => setAnswered(key)}>

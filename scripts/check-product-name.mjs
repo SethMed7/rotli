@@ -13,6 +13,13 @@
 // - index.html's <title>.
 // It doesn't read JSON assets (the Welcome catalog), CSS `content`, Markdown
 // shipped as notes, or text a model writes. Those are listed in the contract.
+//
+// Screens a host shows: a host keeps Rotli's Settings whole, so a sentence in
+// Settings, Appearance's theme family names, or an action's title (Keybindings
+// lists every action) is on a host's screen whatever category the allowlist
+// gives it. There only the categories in `hostScreens.categories` may stay;
+// everything else goes through the host words. A category says why a word is
+// Rotli's, not that a host never draws it, so it can't be the test.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -60,6 +67,34 @@ const inConsole = (node) => {
   return false;
 };
 
+const TEMPLATE_PARTS = new Set([
+  ts.SyntaxKind.TemplateHead,
+  ts.SyntaxKind.TemplateMiddle,
+  ts.SyntaxKind.TemplateTail,
+  ts.SyntaxKind.TemplateSpan,
+  ts.SyntaxKind.TemplateExpression,
+  ts.SyntaxKind.ParenthesizedExpression,
+  ts.SyntaxKind.ConditionalExpression,
+  ts.SyntaxKind.BinaryExpression,
+]);
+
+/** A literal that is an action's `title`: `registerAction({ title: … })`.
+ * Keybindings and the palette list every action, under a host too. */
+export function isActionTitle(node) {
+  let at = node.parent;
+  while (at && TEMPLATE_PARTS.has(at.kind)) at = at.parent;
+  if (!at || !ts.isPropertyAssignment(at) || at.name.getText() !== "title") return false;
+  const object = at.parent;
+  const call = object?.parent;
+  return (
+    !!call &&
+    ts.isObjectLiteralExpression(object) &&
+    ts.isCallExpression(call) &&
+    ts.isIdentifier(call.expression) &&
+    call.expression.text === "registerAction"
+  );
+}
+
 const isClassName = (node) => ts.isJsxAttribute(node.parent) && node.parent.name.getText() === "className";
 
 const isModuleName = (node) =>
@@ -100,6 +135,7 @@ export function tsLiterals(path, source) {
       found.push({
         text: text.replace(/\s+/g, " ").trim(),
         line: file.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+        ...(isActionTitle(node) ? { actionTitle: true } : {}),
       });
     ts.forEachChild(node, visit);
   };
@@ -107,12 +143,29 @@ export function tsLiterals(path, source) {
   return found;
 }
 
+/** Whether `file`'s text is drawn on a screen a host shows (`hostScreens.files`:
+ * a path, or a folder ending in "/"). */
+export function onHostScreen(file, hostScreens) {
+  return (hostScreens?.files ?? []).some((path) =>
+    path.endsWith("/") ? file.startsWith(path) : file === path,
+  );
+}
+
 /** Calls that read the host's name as a module loads: outside any function,
  * getter or method. The first read locks the registry, and a host's own
  * registration module may import Rotli modules before it registers, so only
  * the app's root module (MODULE_LOAD_READERS) may read it there. */
 export const MODULE_LOAD_READERS = new Set(["src/app.tsx"]);
-const NAME_READS = new Set(["productName", "inlineName", "appHost"]);
+// every reader of the registry, so a module-load read of any of them is found
+const NAME_READS = new Set([
+  "productName",
+  "inlineName",
+  "appHost",
+  "themeFamilyName",
+  "welcomeCatalog",
+  "welcomeLessonCount",
+  "whatsNewSource",
+]);
 
 export function moduleLoadReads(path, source) {
   const file = ts.createSourceFile(
@@ -228,17 +281,28 @@ export function productNameFailures(found, allowlist) {
   const failures = [];
   const categories = allowlist.categories ?? {};
   const allowed = allowlist.allowed ?? {};
+  const hostScreens = allowlist.hostScreens ?? {};
+  const keptOnHostScreens = new Set(hostScreens.categories ?? []);
   for (const [file, list] of Object.entries(found)) {
     const listed = allowed[file] ?? {};
     const seen = new Map();
-    for (const { text, line } of list) {
+    for (const { text, line, actionTitle } of list) {
       seen.set(text, (seen.get(text) ?? 0) + 1);
-      if (!(text in listed) || seen.get(text) > entryOf(listed[text]).count)
+      if (!(text in listed) || seen.get(text) > entryOf(listed[text]).count) {
         failures.push(
           `${file}:${line}: "${text}" names the app outside the host words; route it through productName() or inlineName() (in Rust, app_identity::app_name() or product_name()), or list it in ${ALLOWLIST} with a category`,
         );
+        continue;
+      }
+      const { category } = entryOf(listed[text]);
+      if ((actionTitle || onHostScreen(file, hostScreens)) && !keptOnHostScreens.has(category))
+        failures.push(
+          `${file}:${line}: "${text}" is ${actionTitle ? "an action's title, which Keybindings lists" : "on a screen a host shows"}, so "${category}" can't keep it; route it through the host words (only ${[...keptOnHostScreens].join(", ")} stay there)`,
+        );
     }
   }
+  for (const category of keptOnHostScreens)
+    if (!(category in categories)) failures.push(`${ALLOWLIST}: hostScreens names no category "${category}"`);
   for (const [file, texts] of Object.entries(allowed)) {
     const present = (text) => (found[file] ?? []).filter((item) => item.text === text).length;
     for (const [text, value] of Object.entries(texts)) {

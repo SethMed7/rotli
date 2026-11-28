@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { productName } from "../../host/registry";
 import { isWebVault } from "../../lib/browserVault";
 import { legacyFilesToCopy } from "../../services/legacyBrowserNotes";
 import {
@@ -41,12 +42,12 @@ export function WebVaultSettings() {
   };
   return (
     <>
-      <h4 className="sethead">Rotli Web</h4>
+      <h4 className="sethead">{`${productName()} Web`}</h4>
       <p className="lead">
-        Your vault is <strong>{folder}</strong> on this computer: every note is a file there, the same files
-        Rotli for Mac reads.{" "}
+        Your vault is <strong>{folder}</strong> on this computer: every note is a file there, the same files{" "}
+        {`${productName()} for Mac reads.`}{" "}
         {mode === "helper"
-          ? "This browser reaches it through Rotli Helper, which starts when you log in and touches only this folder."
+          ? `This browser reaches it through ${productName()} Helper, which starts when you log in and touches only this folder.`
           : "The browser remembers only this folder."}{" "}
         Nothing is sent anywhere: this page may talk only to your own computer.
       </p>
@@ -67,11 +68,9 @@ export function WebVaultSettings() {
         </p>
       )}
       <p className="setnote">
-        Chat runs through Rotli Helper on this computer (Home → Chat walks you through it); only a chat you
-        start reaches the AI tool you chose, and secure notes never do. On-device models, the Librarian,
-        Breve, Word and sheet files, and Finder drops are in{" "}
+        {`Chat runs through ${productName()} Helper on this computer (Home → Chat walks you through it); only a chat you start reaches the AI tool you chose, and secure notes never do. On-device models, the Librarian, Breve, Word and sheet files, and Finder drops are in`}{" "}
         <a href="/" rel="noopener">
-          Rotli for Mac
+          {`${productName()} for Mac`}
         </a>
         .
       </p>

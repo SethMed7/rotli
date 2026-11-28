@@ -5,6 +5,7 @@
 // few before → after lines, and converts them on a click. Mac app only (Rust
 // does the pass); a folder opened in place is never converted.
 
+import { productName } from "../../host/registry";
 import { convertLinks, type LinkConvertReport } from "../../lib/vaultRepair";
 import type { VaultPass } from "./vaultPass";
 
@@ -21,12 +22,16 @@ export function convertSummary(report: LinkConvertReport, done: boolean): string
   const what = parts.join(" and ");
   const notes = plural(report.notes, "note", "notes");
   const verb = report.links + report.embeds === 1 ? "uses" : "use";
-  return done ? `Converted ${what} in ${notes}.` : `${what} in ${notes} ${verb} Rotli’s own format.`;
+  return done
+    ? `Converted ${what} in ${notes}.`
+    : `${what} in ${notes} ${verb} ${productName()}’s own format.`;
 }
 
 export const LINK_PASS: VaultPass<LinkConvertReport> = {
   title: "Link format",
-  lead: "New images and embeds are written the way Obsidian and any Markdown app read them. Older notes may still use Rotli’s own format. Converting rewrites only those links, and only in this vault’s notes.",
+  get lead() {
+    return `New images and embeds are written the way Obsidian and any Markdown app read them. Older notes may still use ${productName()}’s own format. Converting rewrites only those links, and only in this vault’s notes.`;
+  },
   run: convertLinks,
   summary: convertSummary,
   pending: (report) => report.links + report.embeds > 0,

@@ -43,7 +43,7 @@ mod librarian_rules;
 mod localmodel;
 mod memex;
 mod memex_chat_scan;
-mod memex_query; mod native_drag; mod note_dates; mod pasteboard; mod remote_agent_url; mod welcome_lessons; mod acp_images;
+mod memex_query; mod native_drag; mod note_dates; mod pasteboard; mod remote_agent_url; mod welcome_lessons; mod welcome_seed; mod acp_images;
 mod protection_mark;
 mod note_protection;
 /// Pathless drops (screenshot thumbnail, browser images) — AppKit only.
@@ -1605,7 +1605,7 @@ fn corpus_init_memex_blocking(
     activate_vault_path_live(&app, root, false)?; // vault bind (refused): reject_privileged_root above
     app.state::<corpus::CorpusState>()
         .route(corpus::DEFAULT_ROOT_ID, |store| {
-            store.wire_id_of(memex::WELCOME_PRESET_FILE)
+            store.wire_id_of(&welcome_seed::seed().welcome_rel())
         })
 }
 
@@ -1982,6 +1982,7 @@ fn set_summon_shortcut(
 
 pub use app_host::AppHost;
 pub use app_identity::HostWords;
+pub use welcome_seed::SeedNote;
 
 /// Standalone Rotli: the shell with no host, under the Tauri context the
 /// `rotli` binary expands (src/main.rs). The library never expands a context
@@ -2827,8 +2828,8 @@ pub fn run_headless_if_requested(args: &[String]) -> Option<i32> {
 }
 
 /// The same entry for a host build: its words first, so a vault the CLI makes
-/// gets the host's welcome note as one the app makes does (host-seams.md,
-/// "The welcome note"). A host's binary calls it before `run_with_host`, with
+/// gets the host's seed set as one the app makes does (host-seams.md,
+/// "The seed set"). A host's binary calls it before `run_with_host`, with
 /// the same words.
 pub fn run_headless_with_host(args: &[String], words: HostWords) -> Option<i32> {
     app_identity::set_host_words(words);

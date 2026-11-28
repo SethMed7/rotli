@@ -1,4 +1,4 @@
-import { WELCOME_CATALOG, WELCOME_LESSONS } from "../editor/welcomeLessons";
+import { titleOf, welcomeCatalog } from "../editor/welcomeLessons";
 // The Welcome folder: a preseeded folder in Main holding the root welcome note
 // and three lessons as ordinary notes ("a preseeded folder, that's it — it uses
 // the left menu and is in main view"). Seeding happens only when a vault is
@@ -19,8 +19,6 @@ export const WELCOME_FOLDER = "Welcome";
 let generation = 0;
 let seeded: { generation: number; startId: string } | null = null;
 
-const titleOf = (body: string) => body.split("\n")[0]!.replace(/^#\s+/, "").trim();
-
 /** The browser twin's seed: an in-memory root folder holding the welcome note
  * and one note per lesson, reused by exact title so a second call is a no-op
  * (mirrors the Rust seed; the twin has no root-note lane, so the welcome note
@@ -33,7 +31,7 @@ async function seedInMemory(): Promise<WelcomeSeed> {
   const existing = await notesService.listAll();
   let created = false;
   const noteIds: string[] = [];
-  for (const entry of WELCOME_CATALOG) {
+  for (const entry of welcomeCatalog()) {
     const title = titleOf(entry.body);
     const match = existing.find((n) => n.folderId === folder.id && n.title === title);
     if (match) {
@@ -141,4 +139,4 @@ export function welcomeUsesMemory(): boolean {
 }
 
 /** Lesson count for copy that must stay in step with the catalog. */
-export const WELCOME_LESSON_COUNT = WELCOME_LESSONS.length;
+export const welcomeLessonCount = (): number => welcomeCatalog().length - 1;

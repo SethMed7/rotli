@@ -40,9 +40,15 @@ pub struct HostWords {
     /// A file, opened from Finder, inside a Rotli vault this app doesn't own.
     pub existing_vault_file: String,
     /// The first note of a new notes folder, as its whole Markdown body with
-    /// `# Title` first: the heading names the note and its file. `None` writes
-    /// Rotli's own. `set_host_words` checks the shape (`is_note_body`).
+    /// `# Title` first: the heading names the note and its file. A new vault
+    /// from the folder panel keeps it in its Welcome folder. `None` writes
+    /// Rotli's own, in `product_name`'s name when there is one
+    /// (`welcome_seed`). `set_host_words` checks the shape (`is_note_body`).
     pub welcome_note: Option<String>,
+    /// The lessons a new vault's Welcome folder holds after the welcome note,
+    /// and Settings → Open welcome folder brings back. `None` seeds Rotli's,
+    /// in `product_name`'s name when there is one; `Some(vec![])`, none.
+    pub welcome_lessons: Option<Vec<crate::welcome_seed::SeedNote>>,
     /// The name in the menu-bar item's "Open …" and "Quit …" and the app
     /// menu's Quit. `None`, or a blank name, keeps Rotli's own, lower-case
     /// ("Quit rotli").
@@ -59,6 +65,7 @@ impl Default for HostWords {
                 .into(),
             existing_vault_file: "This file is in a folder Rotli uses as a vault, so this app won't open it.".into(),
             welcome_note: None,
+            welcome_lessons: None,
             product_name: None,
         }
     }
@@ -68,34 +75,58 @@ static HOST_WORDS: OnceLock<HostWords> = OnceLock::new();
 
 /// A first note names itself on its first line (`# Title`). Frontmatter of its
 /// own would sit under Rotli's fence, and no heading leaves it unnamed.
-fn is_note_body(body: &str) -> bool {
+pub(crate) fn is_note_body(body: &str) -> bool {
     body.lines().next().and_then(|line| line.strip_prefix("# ")).is_some_and(|title| !title.trim().is_empty())
 }
 
 /// Set once, by the host entry, before the app starts. A second call is
 /// ignored: the wording never changes under a running app. A malformed welcome
-/// note stops a host's debug build; a release build writes Rotli's instead.
-pub(crate) fn set_host_words(mut words: HostWords) {
-    let usable = words.welcome_note.as_deref().is_none_or(is_note_body);
-    debug_assert!(usable, "HostWords::welcome_note starts with a `# Title` line and has no frontmatter");
+/// note or lesson set stops a host's debug build; a release build seeds
+/// Rotli's in the host's name instead.
+pub(crate) fn set_host_words(words: HostWords) {
+    let (words, usable) = usable_words(words);
+    debug_assert!(
+        usable,
+        "HostWords::welcome_note starts with a `# Title` line and has no frontmatter; welcome_lessons are `.md` files, each named once, each a `# Title` note with a title of its own"
+    );
+    let _ = HOST_WORDS.set(words);
+}
+
+/// `words` with any part that can't be seeded taken out, and whether all of
+/// it could be (see `set_host_words`).
+pub(crate) fn usable_words(mut words: HostWords) -> (HostWords, bool) {
+    use crate::welcome_seed::{seed_for, usable_lessons};
+    let mut usable = words.welcome_note.as_deref().is_none_or(is_note_body);
     if !usable {
         words.welcome_note = None;
     }
-    let _ = HOST_WORDS.set(words);
+    // the host's lessons, each on its own and beside the welcome note they get
+    if let Some(lessons) = words.welcome_lessons.as_deref() {
+        if !usable_lessons(lessons) || !seed_for(&words).is_distinct() {
+            words.welcome_lessons = None;
+            usable = false;
+        }
+    }
+    // the host's welcome note beside the lessons it gets, Rotli's included
+    if words.welcome_note.is_some() && !seed_for(&words).is_distinct() {
+        words.welcome_note = None;
+        usable = false;
+    }
+    (words, usable)
 }
 
 fn words() -> &'static HostWords {
     HOST_WORDS.get_or_init(HostWords::default)
 }
 
+/// The words this build runs with (`welcome_seed::seed`).
+pub(crate) fn host_words() -> &'static HostWords {
+    words()
+}
+
 /// Shown where a host build refuses shared state.
 pub(crate) fn stays_with_rotli() -> String {
     words().shared_state.clone()
-}
-
-/// A host's own first note, if it supplied one.
-pub(crate) fn welcome_note() -> Option<&'static str> {
-    words().welcome_note.as_deref()
 }
 
 /// The name Rotli's own menus use when a host gives none.

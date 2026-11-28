@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { COMING_SOON_CAPTION } from "../../lib/featurePolicy";
-import { CLAUDE_DOCS_COMMAND, ConnectionsSettings, comingSoonConnections } from "./connectionsSettings";
+import { claudeDocsCommand, ConnectionsSettings, comingSoonConnections } from "./connectionsSettings";
 
 test("a stable build lists Grok Bot and MCP as inert coming-soon rows beside web research", () => {
   const markup = renderToStaticMarkup(<ConnectionsSettings agents={false} braveKeyRow={null} />);
@@ -49,11 +49,11 @@ test("web research copy keeps its privacy facts", () => {
 });
 
 test("the docs extension files notes through `rotli notes create`, never raw frontmatter", () => {
-  expect(CLAUDE_DOCS_COMMAND).toContain("rotli notes create");
-  expect(CLAUDE_DOCS_COMMAND).toContain("--body-file");
+  expect(claudeDocsCommand()).toContain("rotli notes create");
+  expect(claudeDocsCommand()).toContain("--body-file");
   // Rotli owns frontmatter: an agent never writes it, and the CLI refuses a body that holds it
-  expect(CLAUDE_DOCS_COMMAND).not.toContain("owner: rotli");
-  expect(CLAUDE_DOCS_COMMAND).not.toContain("shelf:");
-  expect(CLAUDE_DOCS_COMMAND).not.toContain("wiki/_inbox");
-  expect(CLAUDE_DOCS_COMMAND).not.toContain("---");
+  expect(claudeDocsCommand()).not.toContain("owner: rotli");
+  expect(claudeDocsCommand()).not.toContain("shelf:");
+  expect(claudeDocsCommand()).not.toContain("wiki/_inbox");
+  expect(claudeDocsCommand()).not.toContain("---");
 });

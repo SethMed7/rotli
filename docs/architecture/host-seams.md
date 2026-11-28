@@ -408,8 +408,9 @@ passes:
   `existing_vault` are the sentences shown where it declines shared state, where
   it has no Keychain, and where it refuses an existing vault;
   `existing_vault_file` is the sentence for a file opened from Finder inside
-  a vault it doesn't own. Rotli's defaults are neutral. `welcome_note` is the first note written into an empty notes
-  folder, a host's scratch vault included (see "The welcome note" below).
+  a vault it doesn't own. Rotli's defaults are neutral. `welcome_note` and
+  `welcome_lessons` are the notes a new vault starts with, a host's scratch
+  vault included (see "The seed set" below).
   `product_name` is the name in the menu-bar item and the app menu's Quit
   (see "The menu-bar item" below);
 - **`without_tray()`**: no menu-bar item from Rotli (see "The menu-bar item");
@@ -427,39 +428,88 @@ Only Rotli's own binary (`src-tauri/src/main.rs`) expands Rotli's Tauri
 context. The library never does, so a host crate builds without Rotli's
 `dist/`. A fence (`app_host::tests`) keeps it that way.
 
-### The welcome note
+### The seed set
 
-`welcome_note: Option<String>` is the whole Markdown body, `# Title` first and
-no frontmatter. That heading names the note, and the title names its file, as
-for any note: `# Welcome to Synthetic` is written as
-`Inbox/welcome-to-synthetic.md`. `None`, the default, writes Rotli's own
-`Inbox/welcome-to-rotli.md`.
+The notes a new vault starts with come from one place,
+`src-tauri/src/welcome_seed.rs` (`seed()`), and every writer reads it:
 
-The first line must be `# Title`, with something after the `#`. A body that
-starts any other way (its own frontmatter, a blank line, no heading) stops a
-host's debug build at launch; a release build drops it and writes Rotli's note.
+- **A new vault from the folder panel** (first run's folder step, Location's
+  "Create a new vault"): `scaffold_memex` writes `MAP.md` and the welcome
+  note, then `seed_welcome` adds the lessons (`corpus_seed_welcome`).
+- **Settings › Open welcome folder**: `seed_welcome` again. It brings back a
+  lesson that was removed and never recreates the welcome note.
+- **A plain notes folder's first note** (`CorpusStore::first_run`): an empty
+  notes folder, the scratch vault and **a folder the headless CLI makes** (see
+  "The command line makes no unmarked vault").
+
+A host gives its set through `HostWords`. Each part falls back on its own:
+
+- **`welcome_note: Option<String>`** is the whole Markdown body, `# Title`
+  first and no frontmatter. The heading names the note, and the title names
+  its file. In a new vault it is `wiki/Welcome/<Title>.md`, beside the lessons;
+  a character a file name can't hold becomes `-`. In a plain folder it is
+  `Inbox/<slug>.md`: `# Welcome to Synthetic` is written as
+  `Inbox/welcome-to-synthetic.md`.
+- **`welcome_lessons: Option<Vec<SeedNote>>`**: the lessons in a new vault's
+  Welcome folder, each a `SeedNote { filename, body }`. Use a `.md` name the
+  vault's store writes (`corpus::validate_component`): no folder, no leading
+  dot, no `:`, backslash or control character. The body starts with `# Title`.
+  `Some(vec![])` means no lessons.
+- **No two notes of the set share a title or, case aside, a file name**
+  (`SeedSet::is_distinct`). That includes the welcome note against Rotli's
+  lessons when the host brings no lessons of its own. `seed_welcome` finds
+  each note by its title, so a welcome note titled "Writing" would stand in
+  for Rotli's "Writing" lesson, and the lesson would never be written.
+- **Anything a host leaves out is Rotli's own, under the host's name.** The
+  catalog's file names and bodies (`src/assets/welcome.json`) are written with
+  `product_name` in place of "Rotli": "Welcome to Example Host", "Example
+  Host saves as you type". `MAP.md` reads "The index of this Example Host
+  vault." Every "Rotli" in the catalog refers to the running app, and
+  `welcome_seed_tests` pins the lines where it appears. A new mention that
+  means something else has to be written another way.
+- **With Rotli's own words, nothing changes.** That means no `welcome_note`,
+  no `welcome_lessons` and no `product_name`, whatever the other words say.
+  The set is then the catalog byte for byte: `Welcome to Rotli.md` at the
+  vault root, `Inbox/welcome-to-rotli.md` in a plain folder, and Rotli's
+  `MAP.md`. `welcome_seed_pin_tests` pins every file name and SHA-256, so it
+  passes under any app ID.
+- **A host's welcome note is never at the root.** The root holds one
+  sanctioned note, `Welcome to Rotli.md` (`memex::WELCOME_PRESET_FILE`). Its
+  fixed name is what the corpus gate and the rename rule key on, so no host
+  input reaches them. A host's note in `wiki/Welcome/` is an ordinary note
+  that every build shows, standalone Rotli included.
+- **No history for a host's text.** An untouched older lesson is refreshed to
+  the current one only when it is Rotli's own note under Rotli's own words
+  (`welcome-history.json`). A host's note, or Rotli's note under a host's
+  name, is never rewritten.
+- **A set that can't be seeded** stops a host's debug build at launch
+  (`set_host_words`). A release build drops the broken part and writes
+  Rotli's in its place, under the host's name. It drops the lessons when they
+  clash with the welcome note, and the welcome note when it clashes with
+  Rotli's lessons. The page checks the same rules at `registerHost` and throws
+  (`validateHostContent`).
 
 ```rust
-rotli_lib::run_with_host(rotli_lib::AppHost::new(context).words(rotli_lib::HostWords {
-    welcome_note: Some(include_str!("welcome.md").into()),
-    ..Default::default()
-}))
+fn words() -> rotli_lib::HostWords {
+    rotli_lib::HostWords {
+        product_name: Some("Synthetic".into()),
+        welcome_note: Some(include_str!("welcome.md").into()),
+        welcome_lessons: Some(vec![rotli_lib::SeedNote {
+            filename: "1 · Capture.md".into(),
+            body: include_str!("capture.md").into(),
+        }]),
+        ..Default::default()
+    }
+}
 ```
 
-- It is written once, at a folder's first run. A folder already seeded keeps
-  the note it has.
-- **A vault made from the folder panel still gets Rotli's.** Picking an empty
-  folder there scaffolds a memex with `Welcome to Rotli.md` and its lessons
-  from `src/assets/welcome.json`, as does Settings → Open welcome folder for the
-  lessons. `welcome_note` doesn't reach that catalog.
-- **A vault the CLI makes gets the host's note too.** The headless CLI runs
-  before `run_with_host`, so a host's binary hands it the same words through
-  `rotli_lib::run_headless_with_host(&args, words)`, in place of
-  `run_headless_if_requested`; an empty folder the CLI turns into notes (see
-  "The command line makes no unmarked vault") is then seeded with the host's
-  note, under its own file name, and never `welcome-to-rotli.md`. A host that
-  calls `run_headless_if_requested` still gets Rotli's note there. Standalone
-  Rotli's binary is unchanged.
+**The CLI gets the same set.** The headless CLI runs before `run_with_host`,
+so a host's binary hands it the same words through
+`rotli_lib::run_headless_with_host(&args, words)`, in place of
+`run_headless_if_requested`. A folder the CLI turns into notes then starts with
+the host's welcome note, or Rotli's under the host's name, and never with
+`welcome-to-rotli.md`. A host that calls `run_headless_if_requested` still
+gets Rotli's. Standalone Rotli's binary is unchanged.
 
 ```rust
 let args: Vec<String> = std::env::args().collect();
@@ -469,6 +519,12 @@ if let Some(status) = rotli_lib::run_headless_with_host(&args, words()) {
 rotli_lib::run_with_host(rotli_lib::AppHost::new(context).words(words()));
 ```
 
+**The page gets the same set** through `registerHost({ welcome: { note,
+lessons } })`, with the same rules (see "The host registry"). On the Mac, Rust
+writes the vault and the page files the notes it returns into Main's Welcome
+folder. The page's copy seeds the browser twin and gives Settings › General
+its lesson count. A host should give both sides the same set.
+
 **For a host repinning:** `HostWords` is a public struct, so a new field can
 break a host's literal. A host that builds `HostWords { … }` must set every
 field (`welcome_note: None` keeps today's note, `product_name: None` keeps
@@ -476,8 +532,9 @@ field (`welcome_note: None` keeps today's note, `product_name: None` keeps
 field unset. With every field set, the struct update has no effect: clippy's
 `needless_update` rejects it in a crate that denies warnings (plain `rustc`
 accepts it). `product_name` arrived after `welcome_note` (2026-11-27), and
-`existing_vault_file` after that (2026-11-27), so a host that lists every
-field adds each when it repins. A host that set its own `existing_vault` and
+`existing_vault_file` after that (2026-11-27), and `welcome_lessons` after
+that (2026-11-28), so a host that lists every field adds each when it
+repins. A host that set its own `existing_vault` and
 wants its own words for a file too sets `existing_vault_file`; otherwise a
 file gets Rotli's neutral file sentence.
 
@@ -1119,6 +1176,36 @@ on its first read, so a late registration throws. A host can give:
   credits' sentence use `productName`, and the version row `version`, where a
   host gave them.
 - **`aboutGlyph`**: the About row's glyph, where Rotli shows its quokka.
+- **`welcome`**: `{ note?, lessons? }`, the seed set Rust is given too (see
+  "The seed set"). A note that doesn't start with `# Title`, or lessons that
+  break the rules, throw at registration.
+- **`whatsNew`**: the host's own What's new (see "What's new").
+- **`themeFamilyNames`**: the name each theme family shows, by Rotli's id
+  (see "The look").
+
+## What's new
+
+Rotli's What's new lists Rotli's releases, so a host never shows it.
+`whatsNewSource` (`src/lib/whatsNew.ts`) is the one place that answers. It
+feeds the card at launch (`whatsNewDialog.tsx`), the end of a returning
+person's setup (`services/firstRun.ts`), and the palette's "What's new in …"
+and "Open the full changelog" actions (`keys/appLinkActions.ts`).
+
+- **Standalone**: Rotli's `src/assets/whats-new.json` at Rotli's version, as
+  before.
+- **A host with no `whatsNew`**: none. No card appears over Home after first
+  run or after an update, and the palette offers neither action.
+- **A host with `whatsNew: { notes, changelogUrl? }`**: its own highlights,
+  keyed by its own `words.version`, which it must also give (registration
+  throws otherwise). The card is titled "What's new in <productName>
+  <version>". "See everything new" and the changelog action appear only when
+  it gives `changelogUrl`. A host's highlights carry no `platform`, so its
+  card never says "Rotli Web only".
+- **When the card shows under a host.** Only the version it last showed
+  decides. `onboardingVersion` counts Rotli's versions (re-onboarding
+  compares it with Rotli's), so it never decides a host's card. A first launch
+  records the host's version without a card, and a later version with
+  highlights shows once.
 
 ## The words, everywhere
 
@@ -1172,6 +1259,22 @@ can't cover a second. Rust is read by line, so a string literal split across
 lines isn't seen. It doesn't read JSON assets (the Welcome catalog), CSS `content`
 or Markdown notes; those are listed under "What a host still sees".
 
+**Screens a host shows.** A host keeps all of Rotli's Settings, so no category
+can keep "Rotli" there. The allowlist's `hostScreens` names the files the
+check treats as Settings: `settingsSurface.tsx`, everything under
+`src/components/settings/`, and `state/themeChoices.ts`, which holds the theme
+family names. An action's `title` (`registerAction({ title })`) counts as well,
+wherever the action is registered, because Keybindings and the palette list
+every action. Only `defaults`, `keyed` and `parity-pinned` can keep a "Rotli"
+in those places. Everything else goes through the words.
+
+This rule was added on 2026-11-28 because the guard had passed eight
+sentences a host showed in Settings. Each was listed: the Finder row was
+filed as `standalone-only` though a host draws it, and the rest sat under
+`rotli-name` and `maintainers`. Those categories said why the word was
+Rotli's, not that a host never shows it, so no category can be the test. The
+check's unit test keeps each of those rows as a fixture.
+
 ## The look
 
 - **`themeFamily`**: the theme family a fresh install, first run, Skip setup
@@ -1193,6 +1296,12 @@ or Markdown notes; those are listed under "What a host still sees".
   objects (a lamp, a shield) without the quokka; `paneHeads: "plain"` takes
   those away too. The thank-you card keeps its scenery until the plain first
   run replaces it with words alone.
+- **`themeFamilyNames`**: the name a theme family shows in Settings ›
+  Appearance and first run, keyed by Rotli's family id. The ids, and what is
+  saved, don't change. Rotli's own family (`warm`) is called "Rotli" when
+  there is no host, and "Warm" (the word its environments already use) under
+  a host that doesn't name it. Appearance's Markdown source palette shows
+  the same name.
 - **`productMark`**: the host's own mark, a component like a Settings glyph
   that takes a `size`, drawn in `.host-product-mark` where the quokka mark
   was, tinted by `--text`. `aboutGlyph` is still the About row's.
@@ -1261,18 +1370,17 @@ Rotli gives the slots and the order; what goes in them is the host's. With no
 Everything left saying "Rotli" is listed in
 `scripts/product-name-allowlist.json` with its category:
 
-- **Rotli's names** (`rotli-name`). The theme family and the Markdown source
-  palette called Rotli, "Rotli's own format" under General › Link format,
-  "from the Rotli studio" under Ambient audio, the "What's new in Rotli"
-  action (the highlights are Rotli's releases), Breve's "Rotli linen, cocoa,
-  and clay" PDF themes, and "a Rotli vault" where a vault's kind is meant.
+- **Rotli's names** (`rotli-name`): Breve's "Rotli linen, cocoa, and clay"
+  PDF themes. "A Rotli vault", where it names what kind of vault something
+  is, is `vault-format`.
 - **Rotli the project** (`rotli-project`). The thank-you card's GitHub star
   and share line, and the feedback issue's build line ("Rotli 1.9.7").
-- **Promises from Rotli's maintainers** (`maintainers`). "Rotli reviews these
-  boundaries…" under AI Models, "Older versions of Rotli" under Security, and
-  About's own body until `aboutBody` replaces it.
-- **Standalone only** (`standalone-only`): the updater, the Finder Quick
-  Action, Breve's scheduler and login item. **Web only** (`web-only`): Rotli
+- **About's own body** (`defaults`) until `aboutBody` replaces it.
+- **Standalone only** (`standalone-only`): Breve's scheduler and login item.
+  In Settings the updater's words follow `productName`. General has no Finder
+  row under a host, because the Quick Action belongs to standalone Rotli and
+  a host adds none. Connections has no "Use Rotli for your docs" guide under
+  a host, because the guide runs Rotli's own binary by its path. **Web only** (`web-only`): Rotli
   Web, Rotli Helper and "Rotli for Mac". **Development only** (`dev-only`):
   Rotli (dev) and the agent card.
 - **What models read** (`model-read`): prompts, tool descriptions and tool
@@ -1288,8 +1396,8 @@ Everything left saying "Rotli" is listed in
   saves…" (compared in code), "outside Rotli storage", and the Cursor pause
   message (pinned in `scripts/fixtures/parity.json`).
 - **Not read by the guard**: the Welcome catalog (`src/assets/welcome.json`)
-  and Rotli's own welcome note, which `welcome_note` replaces for a host's
-  empty folder.
+  and Rotli's own welcome note. A host never sees them as they are: it gets
+  its own set or Rotli's under its own name (see "The seed set").
 
 Some words are shared with Settings, so they follow `productName` outside it
 too: "Why a copy?", the connected-tool setup steps, and the two action titles.
@@ -1301,7 +1409,6 @@ shows "Hide …" only, since it leaves system-wide chords out.
 - **Hosts can't add yet:** sidebar fronts.
 - **No seam for a host's own windows or pages.** A host plugin can still
   create webviews of its own, and then "Scoping Rotli's commands" applies.
-- **Hosts can't replace the Welcome catalog** (see "The welcome note").
 - **The notes rows of General and Connections** still show when notes are off.
 - **Not proven yet:** a plugin command passing the capability ACL in a live
   host webview, and one copy of React across two repos at run time.
@@ -1413,6 +1520,43 @@ shows "Hide …" only, since it leaves system-wide chords out.
 ## Proof
 
 This list says only what was run.
+
+- **The seed set, What's new and Settings' words** (2026-11-28, tests and the
+  browser lane; no native build launched).
+  - **The guard, red first.** `hostScreens` and the action-title rule went in
+    before any string moved, and `check:product-name` then failed on 33
+    entries. Those included every string a host's Settings had shown: General's
+    Finder row, ambient line and link format, Appearance's "Rotli" family,
+    Keybindings' "What's new in Rotli", Security, AI Models and Location. The
+    check's unit test keeps those rows and fails against the previous script.
+  - **Rust.** `welcome_seed_pin_tests` pins every file a new vault from the
+    folder panel holds under Rotli's words, by name and SHA-256. It was green
+    on `origin/dev` before the change and is green after. `welcome_seed_tests`
+    cover three cases. A host's own set fills a new vault with no "Rotli" in
+    any file. A host that only names itself gets Rotli's set in its name. A
+    host's text never takes Rotli's history, and a set that can't be seeded
+    falls back. `corpus_first_run_tests` and `workspace_host_pin_tests` show
+    that a named host's plain folder, the CLI's included, starts with Rotli's
+    note in its name. On `origin/dev` that folder got "Welcome to rotli".
+  - **Both identities.** Clippy and `cargo test` passed standalone and under
+    `ROTLI_APP_IDENTIFIER=com.example.host` with its own target directory
+    (1,294 passed).
+  - **TypeScript.** `src/host/hostContent.test.ts` (the rules for a seed set,
+    What's new and family names), `src/editor/welcomeLessons.test.ts` (the
+    catalog unchanged standalone; a host's set, or Rotli's in its name) and
+    `src/lib/whatsNew.test.ts` (none for a host without its own; a host's
+    own at its version, quiet on its first launch).
+  - **Browser lane, synthetic host** (`e2e/host-identity.spec.ts`, `?seed`
+    and `?whatsnew`). A plain first run into a new vault opens the host's
+    "Start here" with its two lessons, nothing pops over Home, and the palette
+    has no What's new. A host that only names itself opens "Welcome to Example
+    Host" with Rotli's lessons and no "Rotli". A host's own What's new opens at
+    2.0.0 with no changelog link. No Settings pane says "Rotli". All four
+    failed on `origin/dev`.
+  - **Standalone, browser lane.** Three runs before the change and three
+    after cover Settings (all eleven panes), the first run's five screens and
+    Home after first run. Every after shot matched its closest before shot
+    with 0 differing pixels, and the before runs matched each other.
 
 - **First run under a host** (2026-11-28, tests and the browser lane; no
   native build launched).
