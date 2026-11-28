@@ -18,6 +18,14 @@ async function asHost(page: Page, path = "/") {
     await route.fulfill({ response, body });
   });
   await page.goto(path);
+  // A host's entry imports Rotli's Settings, chat and first-run modules before
+  // the app, so a cold dev server on a small runner can take longer than an
+  // assertion's 5 s to show anything. Wait for the app itself, as gotoApp
+  // does, before asserting on it.
+  await page
+    .locator(path.includes("onboarding") ? ".setup-shell" : ".tabstrip")
+    .first()
+    .waitFor();
 }
 
 /** No quokka drawn, no quokka mark, no pose, and no quokka in the shell's
