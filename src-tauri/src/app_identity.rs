@@ -95,20 +95,24 @@ pub(crate) fn set_host_words(words: HostWords) {
 /// `words` with any part that can't be seeded taken out, and whether all of
 /// it could be (see `set_host_words`).
 pub(crate) fn usable_words(mut words: HostWords) -> (HostWords, bool) {
-    let usable = words.welcome_note.as_deref().is_none_or(is_note_body);
+    use crate::welcome_seed::{seed_for, usable_lessons};
+    let mut usable = words.welcome_note.as_deref().is_none_or(is_note_body);
     if !usable {
         words.welcome_note = None;
     }
-    let welcome = crate::welcome_seed::seed_for(&HostWords { welcome_lessons: None, ..words.clone() });
-    let welcome_title = crate::corpus::title_of(&welcome.welcome.body);
-    let lessons_usable = words.welcome_lessons.as_deref().is_none_or(|lessons| {
-        crate::welcome_seed::usable_lessons(lessons)
-            && lessons.iter().all(|lesson| crate::corpus::title_of(&lesson.body) != welcome_title)
-    });
-    if !lessons_usable {
-        words.welcome_lessons = None;
+    // the host's lessons, each on its own and beside the welcome note they get
+    if let Some(lessons) = words.welcome_lessons.as_deref() {
+        if !usable_lessons(lessons) || !seed_for(&words).is_distinct() {
+            words.welcome_lessons = None;
+            usable = false;
+        }
     }
-    (words, usable && lessons_usable)
+    // the host's welcome note beside the lessons it gets, Rotli's included
+    if words.welcome_note.is_some() && !seed_for(&words).is_distinct() {
+        words.welcome_note = None;
+        usable = false;
+    }
+    (words, usable)
 }
 
 fn words() -> &'static HostWords {

@@ -211,7 +211,9 @@ export function createHostRegistry(): HostRegistry {
         throw new Error("A host's product mark is a component that takes a size");
       if (next.mascot !== undefined && next.mascot !== "quokka" && next.mascot !== "none")
         throw new Error('A host\'s mascot is "quokka" or "none"');
-      validateHostContent(next);
+      validateHostContent(next, (text) =>
+        text.replaceAll(DEFAULT_PRODUCT_NAME, next.words?.productName ?? DEFAULT_PRODUCT_NAME),
+      );
       host = Object.freeze({
         ...next,
         settingsPanes: Object.freeze([...(next.settingsPanes ?? [])]),

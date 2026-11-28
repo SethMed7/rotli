@@ -198,3 +198,50 @@ fn a_welcome_titles_file_name_is_always_a_plain_file() {
         assert_eq!(file_for(title), file, "{title:?}");
     }
 }
+
+/// No two notes of the resolved set share a title or a file name: `seed_welcome`
+/// finds a note by its title, so a welcome note titled like one of Rotli's
+/// lessons would stand in for that lesson, and it would never be written.
+fn resolved_is_distinct(set: &SeedSet) -> bool {
+    let notes: Vec<&Seeded> = std::iter::once(&set.welcome).chain(&set.lessons).collect();
+    let titles: std::collections::HashSet<String> =
+        notes.iter().map(|note| crate::corpus::title_of(&note.body)).collect();
+    let names: std::collections::HashSet<String> = notes.iter().map(|note| note.filename.to_lowercase()).collect();
+    titles.len() == notes.len() && names.len() == notes.len()
+}
+
+#[test]
+fn a_welcome_note_titled_like_rotlis_lesson_falls_back_to_rotlis_welcome() {
+    let (words, usable) =
+        usable_words(HostWords { welcome_note: Some("# Writing\n\nA host's first note.\n".into()), ..named() });
+    assert!(!usable);
+    assert_eq!(words.welcome_note, None);
+    let set = seed_for(&words);
+    assert!(resolved_is_distinct(&set));
+    assert_eq!(crate::corpus::title_of(&set.welcome.body), "Welcome to Example Host");
+    assert!(resolved_is_distinct(&seed_for(&usable_words(hosts_own_set()).0)));
+}
+
+#[test]
+fn a_lesson_named_like_the_welcome_notes_file_is_refused() {
+    let lessons = vec![SeedNote { filename: "Start here.md".into(), body: "# Another title\n".into() }];
+    let (words, usable) = usable_words(HostWords { welcome_lessons: Some(lessons), ..hosts_own_set() });
+    assert!(!usable);
+    assert_eq!(words.welcome_lessons, None);
+    assert!(resolved_is_distinct(&seed_for(&words)));
+}
+
+#[test]
+fn a_lesson_name_the_store_refuses_is_refused_before_seeding() {
+    for filename in ["Lesson: One.md", "Bell\u{7}.md", "..md"] {
+        let lessons = vec![SeedNote { filename: filename.into(), body: "# One\n".into() }];
+        let (words, usable) = usable_words(HostWords { welcome_lessons: Some(lessons), ..named() });
+        assert!(!usable, "{filename:?}");
+        assert_eq!(words.welcome_lessons, None, "{filename:?}");
+    }
+    // every name a host's set may use is one the store writes
+    let set = seed_for(&hosts_own_set());
+    for note in std::iter::once(&set.welcome).chain(&set.lessons) {
+        crate::corpus::validate_component(&note.filename).unwrap();
+    }
+}

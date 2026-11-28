@@ -387,33 +387,15 @@ const meaningThisApp = (name: string) => [
   `${name} must be open and connected for every request.`,
 ];
 
-/** What still says Rotli under a host: sentences about Rotli itself, its
- * formats, its theme and its other builds (docs/architecture/host-seams.md). */
+/** What still says Rotli under a host's Settings (docs/architecture/host-seams.md,
+ * "What a host still sees"). Everything else, the Finder row, the theme family,
+ * ambient audio, link format, Security, AI Models and the docs guide included,
+ * goes through the host's words or doesn't show (check:product-name). */
 const ABOUT_ROTLI_ITSELF = [
-  // a promise from Rotli's maintainers, not something the running app does
-  "Rotli reviews these boundaries",
   // the About pane's row: its body describes Rotli, and `words.aboutLabel` renames it
   "About Rotli",
-  // who made the music
-  "from the Rotli studio",
-  // Rotli's own link format, and its past versions
-  "Rotli’s own format",
-  "Older versions of Rotli",
-  // Rotli's Finder Quick Action: a host build never adds it
-  "Open in Rotli",
-  "Rotli changes nothing in Finder",
-  // Rotli's releases, and the dashboard named for them across the app
-  "What’s new in Rotli",
+  // the dashboard named for Rotli across the app
   "Rotli activity dashboard",
-  // the theme family and the syntax palette
-  '<span class="famlabel">Rotli</span>',
-  ">Rotli</button>",
-  // the agent card whose command runs Rotli's own app and CLI
-  "Use Rotli for your docs",
-  "docs land in Rotli instead",
-  "keep it in my Rotli",
-  "/Applications/Rotli.app",
-  "e.g. Rotli.",
 ];
 
 test("under a host named Synthetic, no swept Settings sentence says Rotli", () => {

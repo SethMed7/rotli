@@ -3,6 +3,7 @@
 // the checks run at registration; the registry (./registry.ts) holds them.
 // docs/architecture/host-seams.md, "The seed set", "What's new" and "The look"
 
+import catalog from "../assets/welcome.json";
 import { THEME_FAMILIES, type ThemeFamily } from "../state/themeChoices";
 
 /** One note a host seeds into a new vault's Welcome folder: its file name
@@ -47,27 +48,97 @@ export interface HostContent {
 /** Whether `body` is a note that names itself on its first line. */
 export const namesItself = (body: string): boolean => /^# \S/.test(body.split(/\r?\n/, 1)[0] ?? "");
 
-const titleOf = (body: string) => (body.split(/\r?\n/, 1)[0] ?? "").replace(/^#\s+/, "").trim();
+export const titleOf = (body: string): string =>
+  (body.split(/\r?\n/, 1)[0] ?? "").replace(/^#\s+/, "").trim();
 
-/** Throws when what a host brings can't be used. */
-export function validateHostContent(host: HostContent): void {
+/** A file name from a note's title, as Rust's welcome_seed.rs makes it. */
+export const fileFor = (title: string): string => {
+  const safe = [
+    ...title
+      .replace(/[\p{Cc}/\\:*?"<>|]/gu, "-")
+      .trim()
+      .replace(/^\.+/, ""),
+  ]
+    .slice(0, 100)
+    .join("")
+    .trim();
+  return `${safe || "Welcome"}.md`;
+};
+
+/** A file name the vault's store writes, as Rust checks a host's lesson
+ * (`welcome_seed::usable_lessons`, `corpus::validate_component`). */
+export const writableNoteName = (name: string): boolean =>
+  name.endsWith(".md") && name.length > 3 && !/^\.|[/\\:\p{Cc}]/u.test(name);
+
+/** One note of a seed set, shaped like `src/assets/welcome.json`'s entries. */
+export interface SeedEntry {
+  id: string;
+  title: string;
+  purpose: string;
+  filename: string;
+  body: string;
+}
+
+/** The set a new vault gets from `rotlis` (Rotli's catalog, welcome note
+ * first) and a host's `welcome`: any part the host leaves out is Rotli's,
+ * passed through `inName` (Rotli's name to the host's). Rust's twin is
+ * `welcome_seed::seed_for`. */
+export function welcomeSetFor<E extends SeedEntry>(
+  rotlis: readonly E[],
+  welcome: HostWelcome | undefined,
+  inName: (text: string) => string,
+): (E | SeedEntry)[] {
+  const named = (entry: E): E => ({
+    ...entry,
+    title: inName(entry.title),
+    filename: inName(entry.filename),
+    body: inName(entry.body),
+  });
+  const own = (filename: string, body: string, purpose = ""): SeedEntry => ({
+    id: filename,
+    title: titleOf(body),
+    purpose,
+    filename,
+    body,
+  });
+  const first = rotlis[0]!;
+  const note = welcome?.note;
+  const opening = note ? { ...own(fileFor(titleOf(note)), note, first.purpose), id: first.id } : named(first);
+  const lessons =
+    welcome?.lessons?.map((lesson) => own(lesson.filename, lesson.body)) ?? rotlis.slice(1).map(named);
+  return [opening, ...lessons];
+}
+
+/** No two notes share a title or (case aside) a file name: a vault finds each
+ * note by its title, so a welcome note titled like a lesson would stand in for
+ * it and the lesson would never be written. */
+export function seedSetIsDistinct(set: readonly SeedEntry[]): boolean {
+  const titles = new Set(set.map((entry) => titleOf(entry.body)));
+  const names = new Set(set.map((entry) => entry.filename.toLowerCase()));
+  return titles.size === set.length && names.size === set.length;
+}
+
+/** Throws when what a host brings can't be used. `inName` writes Rotli's
+ * catalog in the host's name, so its set is checked as the vault gets it. */
+export function validateHostContent(
+  host: HostContent,
+  inName: (text: string) => string = (text) => text,
+): void {
   const { welcome, whatsNew, themeFamilyNames } = host;
   if (welcome?.note !== undefined && !namesItself(welcome.note))
     throw new Error("A host's welcome note starts with a `# Title` line and has no frontmatter");
-  if (welcome?.lessons) {
-    const names = welcome.lessons.map((lesson) => lesson.filename.toLowerCase());
-    const titles = welcome.lessons.map((lesson) => titleOf(lesson.body));
-    const plain = (name: string) => name.endsWith(".md") && name.length > 3 && !/^\.|[/\\]/.test(name);
-    if (
-      !welcome.lessons.every((lesson) => plain(lesson.filename) && namesItself(lesson.body)) ||
-      new Set(names).size !== names.length ||
-      new Set(titles).size !== titles.length ||
-      (welcome.note !== undefined && titles.includes(titleOf(welcome.note)))
-    )
-      throw new Error(
-        "A host's lessons are `.md` files, each named once, each a `# Title` note with a title of its own",
-      );
-  }
+  if (
+    welcome?.lessons &&
+    (!welcome.lessons.every((lesson) => writableNoteName(lesson.filename) && namesItself(lesson.body)) ||
+      !seedSetIsDistinct(welcomeSetFor(catalog, welcome, inName)))
+  )
+    throw new Error(
+      "A host's lessons are `.md` files the vault can write (no `:`), each named once, each a `# Title` note with a title of its own",
+    );
+  if (welcome && !seedSetIsDistinct(welcomeSetFor(catalog, welcome, inName)))
+    throw new Error(
+      "A host's welcome note needs a title and file name no lesson has, the built-in lessons included",
+    );
   if (whatsNew) {
     if (!host.words?.version)
       throw new Error("A host's What's new is keyed by its own version: give words.version too");

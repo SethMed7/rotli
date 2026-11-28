@@ -140,8 +140,15 @@ export function whatsNewSource(
   if (!host) return { notes: WHATS_NEW, current: rotliVersion, changelogUrl: CHANGELOG_URL };
   const version = host.words?.version;
   if (!host.whatsNew || !version) return null;
+  // a host's card never says "Rotli Web only" (platformNote): no platform
+  const notes = Object.fromEntries(
+    Object.entries(parseWhatsNew(host.whatsNew.notes)).map(([at, items]) => [
+      at,
+      items.map(({ title, body }) => ({ title, body })),
+    ]),
+  );
   return {
-    notes: parseWhatsNew(host.whatsNew.notes),
+    notes,
     current: version,
     changelogUrl: host.whatsNew.changelogUrl ?? null,
   };

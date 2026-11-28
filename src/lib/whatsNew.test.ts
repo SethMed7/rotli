@@ -192,5 +192,10 @@ describe("What's new under a host (host-seams.md)", () => {
         whatsNew: { notes: hostNotes, changelogUrl: "https://example.com/changes" },
       })?.changelogUrl,
     ).toBe("https://example.com/changes");
+    // a host's card never says "Rotli Web only": its highlights carry no platform
+    const marked = { "2.0.0": [{ title: "Web", body: "A web change.", platform: "web" as const }] };
+    const stripped = whatsNewSource("1.9.7", { ...host, whatsNew: { notes: marked } })?.notes["2.0.0"];
+    expect(stripped).toEqual([{ title: "Web", body: "A web change." }]);
+    expect(platformNote(stripped?.[0]?.platform)).toBeNull();
   });
 });

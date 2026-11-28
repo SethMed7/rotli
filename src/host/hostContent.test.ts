@@ -41,7 +41,32 @@ describe("what a host brings besides words (host-seams.md)", () => {
     ).toThrow("lessons");
   });
 
-  test("a host's What's new needs its own version, and highlights with a title and a body", () => {
+  test("no two notes of the resolved set share a title or a file name", () => {
+    // a welcome note titled like one of Rotli's lessons would stand in for it
+    expect(() => register({ welcome: { note: "# Writing\n\nA host's first note.\n" } })).toThrow("title");
+    // a lesson titled like Rotli's welcome note in the host's name
+    expect(() =>
+      register({
+        words: { productName: "Sample App" },
+        welcome: { lessons: [{ filename: "w.md", body: "# Welcome to Sample App\n" }] },
+      }),
+    ).toThrow("title");
+    // a lesson named like the welcome note's own file
+    expect(() =>
+      register({
+        welcome: { note: "# Open me\n", lessons: [{ filename: "Open me.md", body: "# Other\n" }] },
+      }),
+    ).toThrow("lessons");
+  });
+
+  test("a lesson's file name is one the vault's store would write, as Rust checks it", () => {
+    for (const filename of ["Step: Two.md", "Tab\u0009.md", ".hidden.md"])
+      expect(() => register({ welcome: { lessons: [{ filename, body: "# Two\n" }] } }), filename).toThrow(
+        "lessons",
+      );
+  });
+
+  test("a host's What's new its own version, and highlights with a title and a body", () => {
     const whatsNew = { notes: { "2.0.0": [{ title: "Synthetic", body: "A change." }] } };
     expect(() => register({ whatsNew, words: { version: "2.0.0" } })).not.toThrow();
     expect(() => register({ whatsNew })).toThrow("words.version");

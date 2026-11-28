@@ -6482,7 +6482,7 @@ pub(crate) fn validate_rel(rel: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_component(name: &str) -> Result<(), String> {
+pub(crate) fn validate_component(name: &str) -> Result<(), String> {
     // `:` is the multi-root router char (split_root_id) — it must NEVER appear
     // inside a path component, so a folder literally named "a:b" cannot collide
     // with the "<rootid>:path" wire scheme.

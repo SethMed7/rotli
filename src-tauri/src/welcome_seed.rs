@@ -64,6 +64,17 @@ impl SeedSet {
         }
     }
 
+    /// No two notes share a title or (case aside) a file name. `seed_welcome`
+    /// finds each note by its title, so a welcome note titled like a lesson
+    /// would stand in for that lesson and the lesson would never be written.
+    pub fn is_distinct(&self) -> bool {
+        let notes: Vec<&Seeded> = std::iter::once(&self.welcome).chain(&self.lessons).collect();
+        let titles: std::collections::HashSet<String> =
+            notes.iter().map(|note| crate::corpus::title_of(&note.body)).collect();
+        let names: std::collections::HashSet<String> = notes.iter().map(|note| note.filename.to_lowercase()).collect();
+        titles.len() == notes.len() && names.len() == notes.len()
+    }
+
     /// `MAP.md` and the welcome note, written into a new vault's spine.
     pub fn write_into(&self, root: &Path, write: impl Fn(&Path, &str) -> Result<(), String>) -> Result<(), String> {
         write(&root.join("MAP.md"), &self.map)?;
@@ -133,23 +144,20 @@ pub(crate) fn seed_for(words: &HostWords) -> SeedSet {
     }
 }
 
-/// A host's lessons are kept only when each is a note that names itself and
-/// sits under a plain `.md` file name, each name and title once; otherwise
-/// `None`, and the host gets Rotli's lessons in its own name.
+/// A host's lessons are kept only when each is a note that names itself under
+/// a `.md` file name the vault's store writes (`corpus::validate_component`,
+/// so no `:`), with no backslash or control character; otherwise `None`, and the
+/// host gets Rotli's lessons in its own name. Names and titles must also be
+/// distinct across the whole set (`SeedSet::is_distinct`).
 pub(crate) fn usable_lessons(lessons: &[SeedNote]) -> bool {
-    let mut names = std::collections::HashSet::new();
-    let mut titles = std::collections::HashSet::new();
     lessons.iter().all(|note| {
         let name = note.filename.as_str();
-        let plain = name.len() > 3
+        name.len() > 3
             && name.ends_with(".md")
-            && !name.starts_with('.')
-            && !name.contains(['/', '\\'])
-            && !name.chars().any(char::is_control);
-        plain
+            && crate::corpus::validate_component(name).is_ok()
+            && !name.contains('\\')
+            && !name.chars().any(char::is_control)
             && crate::app_identity::is_note_body(&note.body)
-            && names.insert(name.to_lowercase())
-            && titles.insert(crate::corpus::title_of(&note.body))
     })
 }
 

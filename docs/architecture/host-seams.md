@@ -451,10 +451,15 @@ A host gives its set through `HostWords`. Each part falls back on its own:
   `Inbox/<slug>.md`: `# Welcome to Synthetic` is written as
   `Inbox/welcome-to-synthetic.md`.
 - **`welcome_lessons: Option<Vec<SeedNote>>`**: the lessons in a new vault's
-  Welcome folder, each a `SeedNote { filename, body }`. Use a plain `.md` name
-  (no folder, no leading dot) and a body that starts with `# Title`. No two
-  lessons may share a name (case aside) or a title, and no lesson may take the
-  welcome note's title. `Some(vec![])` means no lessons.
+  Welcome folder, each a `SeedNote { filename, body }`. Use a `.md` name the
+  vault's store writes (`corpus::validate_component`): no folder, no leading
+  dot, no `:`, backslash or control character. The body starts with `# Title`.
+  `Some(vec![])` means no lessons.
+- **No two notes of the set share a title or, case aside, a file name**
+  (`SeedSet::is_distinct`). That includes the welcome note against Rotli's
+  lessons when the host brings no lessons of its own. `seed_welcome` finds
+  each note by its title, so a welcome note titled "Writing" would stand in
+  for Rotli's "Writing" lesson, and the lesson would never be written.
 - **Anything a host leaves out is Rotli's own, under the host's name.** The
   catalog's file names and bodies (`src/assets/welcome.json`) are written with
   `product_name` in place of "Rotli": "Welcome to Example Host", "Example
@@ -479,7 +484,10 @@ A host gives its set through `HostWords`. Each part falls back on its own:
   name, is never rewritten.
 - **A set that can't be seeded** stops a host's debug build at launch
   (`set_host_words`). A release build drops the broken part and writes
-  Rotli's in its place, under the host's name.
+  Rotli's in its place, under the host's name. It drops the lessons when they
+  clash with the welcome note, and the welcome note when it clashes with
+  Rotli's lessons. The page checks the same rules at `registerHost` and throws
+  (`validateHostContent`).
 
 ```rust
 fn words() -> rotli_lib::HostWords {
@@ -1191,7 +1199,8 @@ and "Open the full changelog" actions (`keys/appLinkActions.ts`).
   keyed by its own `words.version`, which it must also give (registration
   throws otherwise). The card is titled "What's new in <productName>
   <version>". "See everything new" and the changelog action appear only when
-  it gives `changelogUrl`.
+  it gives `changelogUrl`. A host's highlights carry no `platform`, so its
+  card never says "Rotli Web only".
 - **When the card shows under a host.** Only the version it last showed
   decides. `onboardingVersion` counts Rotli's versions (re-onboarding
   compares it with Rotli's), so it never decides a host's card. A first launch
