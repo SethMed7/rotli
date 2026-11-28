@@ -37,8 +37,8 @@ registerHost({
   mascot: "none",
   productMark: ExampleMark,
   aboutGlyph: ExampleMark,
-  // `?plain` adds the host's own first run (host-first-run.fixture.ts)
-  ...(params.has("plain") ? { firstRun: syntheticFirstRun(params) } : {}),
+  // `?plain` or `?gated` adds the host's own first run (host-first-run.fixture.ts)
+  ...(params.has("plain") || params.has("gated") ? { firstRun: syntheticFirstRun(params) } : {}),
 });
 
 const APP_ENTRY = "/src/main.tsx";

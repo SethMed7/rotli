@@ -186,3 +186,35 @@ test("a vault the build already has isn't a chosen folder: Finish waits for a pi
   await expect(page.getByRole("button", { name: "Choose another…" })).toBeVisible();
   await expect(finish).toBeEnabled();
 });
+
+test("Skip the rest on a host's step before the folder asks for a folder", async ({ page }) => {
+  await asHost(page, "/?onboarding&plain&hoststep");
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await expect(page.getByRole("heading", { name: "One more thing." })).toBeVisible();
+  await page.getByRole("button", { name: "Skip the rest" }).click();
+  // setup never ends without a vault: the one prompt for a folder
+  await expect(
+    page.getByRole("dialog", { name: "Example Host needs a folder for your notes" }),
+  ).toBeVisible();
+});
+
+test("the folder step's keyboard chord waits for the host's blocks, like its button", async ({ page }) => {
+  await asHost(page, "/?onboarding&gated");
+  await page.getByRole("button", { name: "Choose where notes live" }).click();
+  const choose = page.getByRole("button", { name: /^Choose a folder/ });
+  await expect(choose).toBeDisabled();
+  // the chord runs the step's primary action (setup.continue)
+  const press = () =>
+    page.evaluate(() =>
+      (window as unknown as { __rotli: { dispatch: (id: string) => void } }).__rotli.dispatch(
+        "setup.continue",
+      ),
+    );
+  await press();
+  await expect(page.getByText("2 of 4")).toBeVisible();
+  await expect(choose).toBeDisabled();
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(choose).toBeEnabled();
+  await press();
+  await expect(page.getByText("3 of 4")).toBeVisible();
+});

@@ -230,6 +230,9 @@ function validateFirstRun(firstRun: HostFirstRun | undefined): void {
   const hostIds = (firstRun.steps ?? []).map((step) => step.id);
   if (new Set(hostIds).size !== hostIds.length || hostIds.some((id) => builtIn.includes(id)))
     throw new Error("A host's first-run steps need unique ids, none of them a built-in step's");
+  // a step is saved as host:<id>, and only that shape reads back (onboardingPhase.ts)
+  if (hostIds.some((id) => !/^[\w-]+$/.test(id)))
+    throw new Error("A host's first-run step ids are letters, digits, _ and -");
   const order = setupOrder({ firstRun });
   if (new Set(order).size !== order.length) throw new Error("A first-run step is named twice");
   const unknown = order.filter((id) => !builtIn.includes(id) && !hostIds.includes(id));

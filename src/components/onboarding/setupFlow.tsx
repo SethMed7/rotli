@@ -180,7 +180,8 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
         order={order}
         {...(back ? { onBack: back } : {})}
         onDone={() => forward(step)}
-        onSkip={finish}
+        // before the folder, Skip still asks for one; after it, setup is done
+        onSkip={order.indexOf(step) < order.indexOf("vault") ? skipRest : finish}
       />,
     );
   }

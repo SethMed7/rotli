@@ -241,6 +241,9 @@ test("a first run that can't be followed is refused at registration", () => {
   expect(refused({ order: ["you", "vault", "vault"] })).toThrow("named twice");
   expect(refused({ steps: [step("vault")] })).toThrow("none of them a built-in step's");
   expect(refused({ steps: [step("a"), step("a")] })).toThrow("unique ids");
+  // a saved phase reads back only host:<letters, digits, _ and ->
+  for (const id of ["tools.v2", "my tools", ""])
+    expect(refused({ order: ["you", id, "vault"], steps: [step(id)] })).toThrow("letters, digits");
   expect(refused({ order: ["you", "vault"], steps: [step("a")] })).toThrow("left out of the order: a");
   expect(
     refused({ order: ["you", "vault"], blocks: [{ step: "librarian", place: "before", Block: Body }] }),

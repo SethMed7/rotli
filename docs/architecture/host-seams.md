@@ -1214,9 +1214,12 @@ Rotli gives the slots and the order; what goes in them is the host's. With no
   chosen. Only a folder picked in this setup counts: a vault the build
   already has, a host's scratch vault included, does not (the owner,
   2026-11-28), so Finish waits for a pick as in the approved mock. The pick is
-  kept through Back and on again; a relaunch mid-setup asks again. Every rule is scoped under `[data-look="plain"]`, so the
-  standalone screens keep their CSS untouched. Re-cut from the private
-  merge thread's plain first run, behind this option.
+  kept through Back and on again; a relaunch mid-setup asks again.
+  Every rule that restyles one of Rotli's own screens is scoped under
+  `[data-look="plain"]`; the few new classes (`.setup-host-blocks`,
+  `.setup-row`, `.thanks-banner--plain`) mark nodes only a host's first run
+  renders, so standalone screens keep their CSS untouched. Re-cut from the
+  private merge thread's plain first run, behind this option.
 - **`order`**: the step ids in order, Rotli's (`you`, `vault`, `librarian`,
   `shortcuts`) and the host's. It starts with `you`, which sets up the first
   window, and holds `vault`, the one thing setup can't do without. Absent:
@@ -1240,9 +1243,14 @@ Rotli gives the slots and the order; what goes in them is the host's. With no
   order doesn't hold (a host step since removed, a step the host left out, or
   a host's phase read by standalone Rotli) starts setup again at the first
   step (`setupStepNow` in `src/state/setupSequence.ts`).
-- **Skip.** "Skip setup" on You and "Skip the rest" after it do what they do
-  in Rotli: straight into the app when a vault is chosen, else the one prompt
-  for a folder. The plain folder row offers "Skip the rest" too.
+- **Skip.** "Skip setup" on You, "Skip the rest" on any step before the
+  folder, and the plain folder row's "Skip the rest" do what Skip does in
+  Rotli: straight into the app when a vault is chosen, else the one prompt for
+  a folder. After the folder, "Skip the rest" ends setup. Skip passes over the
+  host's own steps and blocks, readiness included: only the vault is required,
+  so a host step can't be made mandatory.
+- **Step ids** are letters, digits, `_` and `-`, the shape a saved
+  `host:<id>` phase reads back as; any other id throws at registration.
 - **Not built:** the content of the approved mocks' cards and connect row.
   Those are the host's blocks; this repository's synthetic host
   (`e2e/host-first-run.fixture.ts`) stands in for them with invented tools
@@ -1418,7 +1426,9 @@ This list says only what was run.
     `?plain`): two steps with the host's words, its tool cards in You and no
     theme choice, companion, scenery or intro; the folder step's Finish held
     until both the host's connect row and a folder say yes, a vault the build
-    already has not counting; the words-only
+    already has not counting; its keyboard chord held the same way outside the
+    plain row; Skip on a host step before the folder asking for one; the
+    words-only
     thank-you; Back through a host's own step; Skip's folder prompt with no
     scene. The plain tests failed on the previous commit.
   - The plain steps in all eight families, light and dark, captured for

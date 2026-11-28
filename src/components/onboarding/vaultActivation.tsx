@@ -207,7 +207,8 @@ export function VaultActivation({
   const folder = rows ? picked : null;
   // the row's step moves on once a folder is chosen and the host's blocks allow it
   const canFinish = folder !== null && ready && !busy;
-  const primary = rows ? () => void (canFinish && keepCurrent()) : () => void choose();
+  // the chord runs this as the button does, so it waits for the host's blocks too
+  const primary = rows ? () => void (canFinish && keepCurrent()) : () => void (ready && choose());
   useSetupHandle(primary, onBack);
   const next = onboarding ? stepAfter("vault", order) : null;
 

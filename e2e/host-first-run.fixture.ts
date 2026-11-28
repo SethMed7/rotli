@@ -108,6 +108,23 @@ const SyntheticStep = () => h("p", { className: "setup-lede" }, "A step of the h
 
 export function syntheticFirstRun(params: URLSearchParams): HostFirstRun {
   const ownStep = params.has("hoststep");
+  // `?gated`: Rotli's own look and four steps, with the connect row holding
+  // the folder step (its chord as well as its button)
+  if (params.has("gated"))
+    return {
+      blocks: [
+        {
+          step: "vault",
+          place: "before",
+          Block: ConnectRow,
+          ready: () => connected,
+          subscribeReady: (onChange) => {
+            listeners.add(onChange);
+            return () => listeners.delete(onChange);
+          },
+        },
+      ],
+    };
   return {
     plain: true,
     themeChoice: false,
