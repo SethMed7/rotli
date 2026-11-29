@@ -55,9 +55,13 @@ before any checks or installs; a misspelling cannot produce a passing run.
 Both Playwright lanes start their own server and refuse an occupied port, so
 verification cannot silently exercise another checkout. The desktop twin uses
 1420 (`ROTLI_E2E_PORT` overrides it); Rotli Web uses 1435
-(`ROTLI_WEB_E2E_PORT` overrides it). In a worktree, select free ports for both:
-`ROTLI_E2E_PORT=1458 ROTLI_WEB_E2E_PORT=1459 bun run verify`. Do not stop a
-server owned by another checkout.
+(`ROTLI_WEB_E2E_PORT` overrides it). The desktop lane also starts a second
+twin built as another app (`com.example.host`, with its own Vite cache), for
+what a build shows only without Rotli's bundle ID. It takes the desktop port
+plus 3 (`ROTLI_E2E_HOST_PORT` overrides it), so keep that one free too. In a
+worktree, select free ports:
+`ROTLI_E2E_PORT=1458 ROTLI_WEB_E2E_PORT=1459 bun run verify` (the second twin
+then takes 1461). Do not stop a server owned by another checkout.
 
 Development, formatting, and release commands (`check:docs` verifies this map
 stays complete — every `package.json` script must appear in this document):

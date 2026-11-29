@@ -275,6 +275,7 @@ const NAME_READS = new Set([
   "rotliLinks",
   "thanksCardContent",
   "visibilityItems",
+  "shownSetupOrder",
 ]);
 
 export function moduleLoadReads(path, source) {

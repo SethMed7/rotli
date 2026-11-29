@@ -1653,6 +1653,16 @@ This list says only what was run.
     three corpus tests: an extra change had put the welcome note, with its
     checkboxes, into plain folders that use Rotli's own words. It was
     reverted.
+  - **The synthetic hosts' entry swap.** One `verify` run failed 20 browser
+    tests that swap a synthetic host in as the page's entry: each loaded
+    standalone Rotli. Once a source file changes under a running dev server,
+    Vite serves the entry as `main.tsx?t=<stamp>` for the rest of its life,
+    and the three specs' exact-string swap then matched nothing, in silence
+    (the same code was on `origin/dev`). On a server stamped that way,
+    `host-identity`, `host-panes` and `host-settings-requests` failed 19 of 20
+    with the old swap and passed 20 of 20 with `rewriteAppEntry`, which takes
+    the stamp and throws when there is no entry. What changed a file during
+    that run wasn't established.
   - **Test-host shots** on the `com.example.host` twin: a card with nothing of
     its own (scenic and plain), the host's own card (scenic and plain), a
     repository alone, the card off, and General, Appearance, Security,

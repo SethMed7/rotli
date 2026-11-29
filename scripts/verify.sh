@@ -112,7 +112,8 @@ if wants e2e; then
     exit 1
   fi
   # Both Playwright configs refuse existing servers. Select free ports with
-  # ROTLI_E2E_PORT / ROTLI_WEB_E2E_PORT when testing beside another checkout.
+  # ROTLI_E2E_PORT / ROTLI_WEB_E2E_PORT when testing beside another checkout
+  # (the desktop lane's second twin takes its port + 3, ROTLI_E2E_HOST_PORT).
   bun run test:e2e
 
   step "e2e — Rotli Web (build:web + vite preview under /app/)"

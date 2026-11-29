@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 
+import { rewriteAppEntry } from "../e2e/support";
+
 interface Server {
   command: string;
   url: string;
@@ -68,3 +70,17 @@ test("the two lanes retain their defaults and independent overrides", () => {
   expect(desktop.webServer.url).toBe("http://localhost:1462");
   expect(desktop.webServer.command).toContain("--port 1462 --strictPort");
 }, 15_000);
+
+test("a host spec's entry swap finds the plain entry and Vite's stamped one, and fails on neither", () => {
+  // Vite stamps the entry once a source file has changed under a running server
+  for (const src of ["/src/main.tsx", "/src/main.tsx?t=1795916770799"]) {
+    const entry = `<script type="module" src="${src}">`;
+    expect(rewriteAppEntry(`<body>${entry}</script></body>`, (tag) => `<host></host>${tag}`)).toBe(
+      `<body><host></host>${entry}</script></body>`,
+    );
+  }
+  // a swap that matched nothing would test standalone Rotli in silence
+  expect(() => rewriteAppEntry('<script type="module" src="/src/other.tsx">', () => "")).toThrow(
+    "no app entry",
+  );
+});

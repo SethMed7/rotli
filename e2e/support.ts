@@ -42,7 +42,21 @@ export async function gotoApp(page: Page): Promise<void> {
   await page.locator(".tabstrip").first().waitFor();
 }
 
-const APP_ENTRY_TAG = '<script type="module" src="/src/main.tsx">';
+/** The app's entry in the served page. Once a source file has changed under a
+ * running dev server, Vite serves it as `main.tsx?t=<stamp>` for the rest of
+ * that server's life, so the stamp is optional here. */
+const APP_ENTRY_TAG = /<script type="module" src="\/src\/main\.tsx(?:\?t=\d+)?">/;
+
+/** The served page with its entry tag rewritten, as every synthetic host's
+ * spec does it. It throws when there is no entry: a swap that matched nothing
+ * would load standalone Rotli and test that in silence. */
+export function rewriteAppEntry(html: string, rewrite: (entryTag: string) => string): string {
+  if (!APP_ENTRY_TAG.test(html))
+    throw new Error(
+      `no app entry to swap: ${html.match(/<script[^>]*main\.tsx[^>]*>/)?.[0] ?? "no main.tsx"}`,
+    );
+  return html.replace(APP_ENTRY_TAG, rewrite);
+}
 
 /** Open `path` as the synthetic "Example Host" (host-identity.fixture.ts is
  * the page's entry, as a host build's own entry is). */
@@ -51,13 +65,10 @@ export async function gotoExampleHost(page: Page, path = "/"): Promise<void> {
   let swapped = false;
   await page.route(/\/(\?.*)?$/, async (route) => {
     const response = await route.fetch();
-    const html = await response.text();
-    // a swap that matched nothing would load standalone Rotli in silence
-    if (!html.includes(APP_ENTRY_TAG))
-      throw new Error(
-        `the page's entry isn't ${APP_ENTRY_TAG}: ${html.match(/<script[^>]*main\.tsx[^>]*>/)?.[0]}`,
-      );
-    const body = html.replace(APP_ENTRY_TAG, '<script type="module" src="/e2e/host-identity.fixture.ts">');
+    const body = rewriteAppEntry(
+      await response.text(),
+      () => '<script type="module" src="/e2e/host-identity.fixture.ts">',
+    );
     swapped = true;
     await route.fulfill({ response, body });
   });
