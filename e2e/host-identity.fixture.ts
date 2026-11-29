@@ -49,7 +49,16 @@ const WHATS_NEW = {
   },
 };
 
+/** `?thanks`: the host's own thank-you card (host-seams.md, "The thank-you
+ * card"). `?thanks=repo` gives only a repository, `?thanks=off` no card. */
+const THANKS = {
+  body: "Example Host is a synthetic app, kept as plain files.",
+  repoUrl: "https://github.com/example/example-host",
+  share: { text: "I’m trying Example Host.", url: "https://example.com/host" },
+};
+
 const params = new URLSearchParams(location.search);
+const thanks = params.get("thanks");
 registerHost({
   words: {
     productName: "Example Host",
@@ -59,6 +68,11 @@ registerHost({
   },
   ...(params.has("seed") ? { welcome: SEED } : {}),
   ...(params.has("whatsnew") ? { whatsNew: WHATS_NEW } : {}),
+  ...(thanks === null
+    ? {}
+    : {
+        thanksCard: thanks === "off" ? false : thanks === "repo" ? { repoUrl: THANKS.repoUrl } : THANKS,
+      }),
   themeFamily: "ocean",
   mascot: "none",
   productMark: ExampleMark,

@@ -29,6 +29,7 @@ import {
   productMark,
   productName,
   registerHost,
+  rotliLinks,
   setupOrder,
   setupStepBlocks,
   setupStepWords,
@@ -248,4 +249,39 @@ test("a first run that can't be followed is refused at registration", () => {
   expect(
     refused({ order: ["you", "vault"], blocks: [{ step: "librarian", place: "before", Block: Body }] }),
   ).toThrow("a step in the order: librarian");
+});
+
+test("Rotli's own links show with no host, and never under one", () => {
+  expect(rotliLinks(null)).toBe(true);
+  expect(rotliLinks({})).toBe(false);
+  expect(rotliLinks({ words: { productName: "Sample App" } })).toBe(false);
+});
+
+test("a thank-you card a host can't show or share is refused at registration", () => {
+  const share = { text: "I’m trying Sample App.", url: "https://example.com/app" };
+  for (const thanksCard of [
+    false,
+    {},
+    { body: "A sample.", repoUrl: "https://github.com/example/sample", share },
+  ] as const)
+    expect(() => createHostRegistry().register({ thanksCard })).not.toThrow();
+  // the button wears GitHub's mark, and the Mac's share sheet takes a short
+  // line and one https link (src-tauri/src/share_sheet.rs)
+  for (const thanksCard of [
+    true,
+    null,
+    { repoUrl: "https://example.com/sample" },
+    { repoUrl: "http://github.com/example/sample" },
+    { repoUrl: "https://github.com/" },
+    { body: 3 },
+    { share: { text: "", url: share.url } },
+    { share: { text: "x".repeat(281), url: share.url } },
+    { share: { text: share.text, url: "http://example.com" } },
+    { share: { text: share.text, url: "https://exa mple.com" } },
+    { share: { text: share.text, url: `https://example.com/${"x".repeat(500)}` } },
+    { share: { url: share.url } },
+  ])
+    expect(() => createHostRegistry().register({ thanksCard } as unknown as AppHost)).toThrow(
+      "thank-you card",
+    );
 });

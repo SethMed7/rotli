@@ -9,6 +9,7 @@
 
 import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 
+import { SYSTEM_SHORTCUTS } from "../lib/appIdentity";
 import { relativeLabel } from "../lib/dateLabels";
 import { createDragGhost } from "../lib/dragGhost";
 import { SHOW_HOTKEYS } from "../lib/hotkeyHint";
@@ -324,9 +325,11 @@ export function BoardSurface() {
         <div className="list-empty">
           <p className="be-title">Nothing captured yet</p>
           <p className="be-sub">
-            {SHOW_HOTKEYS
-              ? "Press your Quick capture shortcut (⌥C) from anywhere — each thought lands here as a card."
-              : "Quick captures from Rotli for Mac land here as cards."}{" "}
+            {!SHOW_HOTKEYS
+              ? "Quick captures from Rotli for Mac land here as cards."
+              : SYSTEM_SHORTCUTS
+                ? "Press your Quick capture shortcut (⌥C) from anywhere — each thought lands here as a card."
+                : "Quick captures land here as cards."}{" "}
             Select a few and merge them into one note.
           </p>
         </div>

@@ -1,7 +1,8 @@
 //! Standalone Rotli's seed set, pinned by name and bytes: what a new vault
 //! made from the folder panel holds after `scaffold_memex` and `seed_welcome`.
 //! A host's seed (docs/architecture/host-seams.md, "The seed set") must never
-//! move these, so the pin holds under any app identifier.
+//! move these. Another app's build rewords the welcome note's system-wide
+//! chord (`welcome_seed_tests`), so the pin runs in the standalone build.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -47,6 +48,9 @@ const PINNED: &[(&str, &str)] = &[
 
 #[test]
 fn a_new_vault_holds_exactly_rotlis_seed_set() {
+    if !crate::app_identity::owns_shared_state() {
+        return;
+    }
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("vault");
     scaffold_memex(&root).unwrap();

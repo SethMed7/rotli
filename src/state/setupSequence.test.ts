@@ -2,7 +2,15 @@ import { expect, test } from "bun:test";
 
 import { setupOrder } from "../host/registry";
 import { onboardingPhaseOf } from "./onboardingPhase";
-import { phaseOfStep, setupStepNow, stepAfter, stepBefore, stepCount, stepOfPhase } from "./setupSequence";
+import {
+  offeredSteps,
+  phaseOfStep,
+  setupStepNow,
+  stepAfter,
+  stepBefore,
+  stepCount,
+  stepOfPhase,
+} from "./setupSequence";
 
 // A synthetic host order: You, a step of its own, then the folder.
 const HOSTED = ["you", "synthetic-tools", "vault"] as const;
@@ -36,4 +44,13 @@ test("a saved phase the order doesn't hold starts again at the first step", () =
   expect(setupStepNow("librarian", HOSTED)).toBe("you");
   // standalone Rotli reading a host's phase
   expect(setupStepNow("host:synthetic-tools", setupOrder(null))).toBe("you");
+});
+
+test("a build with no system-wide shortcuts offers no Shortcuts step; one with them offers every step", () => {
+  const order = setupOrder(null);
+  expect(offeredSteps(order, true)).toEqual(order);
+  expect(offeredSteps(order, false)).toEqual(["you", "vault", "librarian"]);
+  expect(offeredSteps(HOSTED, false)).toEqual([...HOSTED]);
+  // a saved Shortcuts phase starts again at the first step
+  expect(setupStepNow("shortcuts", offeredSteps(order, false))).toBe("you");
 });

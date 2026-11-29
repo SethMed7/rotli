@@ -64,7 +64,7 @@ fn new_vault(set: &SeedSet) -> (tempfile::TempDir, CorpusStore, Vec<String>) {
 fn rotlis_words_seed_rotlis_catalog_exactly_whatever_else_a_host_says() {
     let catalog = rotli_catalog();
     let words = HostWords { shared_state: "Synthetic refusal.".into(), ..HostWords::default() };
-    for set in [seed_for(&HostWords::default()), seed_for(&words)] {
+    for set in [seed_in_build(&HostWords::default(), true), seed_in_build(&words, true)] {
         assert!(set.own);
         assert_eq!(set.welcome_rel(), WELCOME_PRESET_FILE);
         assert_eq!((set.welcome.body.as_str(), set.welcome.rotlis), (catalog[0].2, true));
@@ -244,4 +244,26 @@ fn a_lesson_name_the_store_refuses_is_refused_before_seeding() {
     for note in std::iter::once(&set.welcome).chain(&set.lessons) {
         crate::corpus::validate_component(&note.filename).unwrap();
     }
+}
+
+/// Where the build registers no system-wide shortcut (every ID but Rotli's),
+/// the welcome note teaches no chord for one: `src/editor/welcomeLessons.ts`
+/// is the page's twin.
+#[test]
+fn a_build_with_no_system_wide_shortcuts_seeds_no_chord_for_one() {
+    for words in [HostWords::default(), named()] {
+        assert!(seed_in_build(&words, true).welcome.body.contains("5. Press **⌥A** to open Chat"));
+        let plain = seed_in_build(&words, false);
+        assert!(plain.welcome.body.contains("5. Open **Chat** and ask about one of your notes.\n"));
+        assert!(std::iter::once(&plain.welcome).chain(&plain.lessons).all(|note| !note.body.contains('⌥')));
+        // no longer byte for byte Rotli's, so no history rewrites it
+        assert!(!plain.welcome.rotlis);
+        assert!(plain.lessons.iter().zip(&seed_in_build(&words, true).lessons).all(|(a, b)| a == b));
+        // a new plain notes folder starts with it too, not with Rotli's
+        // historical note and its two chords
+        assert_eq!(plain.first_note.as_deref(), Some(plain.welcome.body.as_str()));
+    }
+    // a host's own words are its own, and this build's set follows its ID
+    assert_eq!(seed_in_build(&hosts_own_set(), false), seed_in_build(&hosts_own_set(), true));
+    assert_eq!(seed_for(&named()), seed_in_build(&named(), crate::app_identity::owns_shared_state()));
 }

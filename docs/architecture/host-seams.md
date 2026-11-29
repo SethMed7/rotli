@@ -55,8 +55,8 @@ That state belongs to the standalone build. **Any other ID never touches it:**
 - **LaunchAgents.** No Breve login item or scheduler, no local-model agent, and
   no `launchctl` kickstarts. `~/breve` and `~/.memex/ai` are never written.
 - **The Finder quick action.** Its status reads `unavailable`.
-- **OS-wide shortcuts.** None are registered. Settings › Keybindings marks
-  them as staying with Rotli.
+- **OS-wide shortcuts.** None are registered, and nothing on screen promises
+  one (see "Shortcut lines").
 - **Existing vaults.** Detection offers none. `~/Documents/rotli` is never
   probed. A fresh install starts on a scratch vault, `<support folder>/Scratch
   vault` (see "The scratch vault" below).
@@ -467,12 +467,14 @@ A host gives its set through `HostWords`. Each part falls back on its own:
   vault." Every "Rotli" in the catalog refers to the running app, and
   `welcome_seed_tests` pins the lines where it appears. A new mention that
   means something else has to be written another way.
+- **A build with no system-wide shortcuts teaches none.** Rotli's welcome
+  note loses its ⌥A line, in Rotli's name or a host's (see "Shortcut lines").
 - **With Rotli's own words, nothing changes.** That means no `welcome_note`,
   no `welcome_lessons` and no `product_name`, whatever the other words say.
-  The set is then the catalog byte for byte: `Welcome to Rotli.md` at the
+  In the standalone build the set is then the catalog byte for byte: `Welcome to Rotli.md` at the
   vault root, `Inbox/welcome-to-rotli.md` in a plain folder, and Rotli's
-  `MAP.md`. `welcome_seed_pin_tests` pins every file name and SHA-256, so it
-  passes under any app ID.
+  `MAP.md`. `welcome_seed_pin_tests` pins every file name and SHA-256 in the
+  standalone build.
 - **A host's welcome note is never at the root.** The root holds one
   sanctioned note, `Welcome to Rotli.md` (`memex::WELCOME_PRESET_FILE`). Its
   fixed name is what the corpus gate and the rename rule key on, so no host
@@ -1163,10 +1165,8 @@ on its first read, so a late registration throws. A host can give:
   icon." It changes words and the row only: the switch, when shown, still sets
   Rotli's saved Dock setting, and Rotli still applies that setting at first run
   and at launch with the row retired. The lead around the switches names
-  `productName`. In a host build, the note under them and the hint on each
-  system-wide row of Keybindings agree: with a `productName`, both say that
-  app takes no system-wide shortcuts; without one, both keep Rotli's words,
-  that the shortcuts stay with Rotli.
+  `productName`. The note under them is about Rotli's system-wide chords, so a
+  build without them doesn't draw it (see "Shortcut lines").
 - **`words.aboutBody`**: what the About pane says. A string is one paragraph in
   place of Rotli's own: the lead, the website link, and the feedback link and
   its note. `null` or an empty string drops them. Either way the heading, the
@@ -1176,6 +1176,8 @@ on its first read, so a late registration throws. A host can give:
   credits' sentence use `productName`, and the version row `version`, where a
   host gave them.
 - **`aboutGlyph`**: the About row's glyph, where Rotli shows its quokka.
+- **`thanksCard`**: the host's thank-you card after first run, or `false` for
+  none (see "The thank-you card").
 - **`welcome`**: `{ note?, lessons? }`, the seed set Rust is given too (see
   "The seed set"). A note that doesn't start with `# Title`, or lessons that
   break the rules, throw at registration.
@@ -1268,6 +1270,26 @@ wherever the action is registered, because Keybindings and the palette list
 every action. Only `defaults`, `keyed` and `parity-pinned` can keep a "Rotli"
 in those places. Everything else goes through the words.
 
+**Links and chords.** The name rules can't see a URL or a key chord, since
+neither names the app. `check:product-name` holds two more (2026-11-28):
+
+- **A link to Rotli is listed.** A string with `rotli.co` or Rotli's GitHub
+  address, and an import of a name that holds such a link (`ROTLI_REPO_URL`,
+  `SITE_URL`, `CHANGELOG_URL`, `ROTLI_WEBSITE_URL`, `feedbackUrl`,
+  `SHARE_MESSAGE`, `SHARE_CAPTION`), must be under `links` in the allowlist,
+  with how it stays off a host's screen. A new one fails, and so does a stale
+  or unexplained entry. The list is a record, not a proof:
+  `e2e/host-shortcuts-links.spec.ts` scans a host's screens and clicks the
+  card's buttons.
+- **System-wide shortcut text is gated.** The chords are read from the
+  `global: true` actions in `src/keys/actions.ts`. A string or JSX text that
+  names one (or "⌥ Quick", or "system-wide shortcut") must sit on the true
+  side of a `SYSTEM_SHORTCUTS` condition. The browser twin's demo notes are
+  vault content and are left out. A chord formatted at run time isn't text the
+  check can read; the e2e scan covers the screens it visits.
+
+The thank-you card's files are in `hostScreens` too.
+
 This rule was added on 2026-11-28 because the guard had passed eight
 sentences a host showed in Settings. Each was listed: the Finder row was
 filed as `standalone-only` though a host draws it, and the rest sat under
@@ -1309,6 +1331,80 @@ check's unit test keeps each of those rows as a fixture.
   its own), the Dock and app icons (the host's bundle), and the web build's
   favicon and brand mark, which no host ships.
 
+## The thank-you card
+
+First run ends with a thank-you card. Standalone Rotli's has its paragraph,
+Share, GitHub and X, and `rotli.co` on its scenic banner. All of that is about
+Rotli, so **under any host none of it shows**. A host gives its own parts, or
+no card, with one field of `registerHost`:
+
+```ts
+registerHost({
+  thanksCard: {
+    body: "Example Host keeps your notes as plain files.",
+    repoUrl: "https://github.com/example/example-host",
+    share: { text: "I’m trying Example Host.", url: "https://example.com/host" },
+  },
+});
+```
+
+- **Each part stands alone, and an absent one is gone.** No `body` (or an
+  empty one) means no paragraph. No `repoUrl` means no GitHub button. No
+  `share` means neither Share nor "Share on X". With neither of the last two,
+  the whole row goes. With no `thanksCard` at all, a host's card is the
+  heading, the thank-you banner, "Take the tour" and "Start now".
+- **`repoUrl`** is a `https://github.com/…` link, because the button wears
+  GitHub's mark. Its label is "Star <productName> on GitHub".
+- **`share`** is one line and one https link, with the Mac share sheet's
+  limits (`share_sheet.rs`): 1 to 280 characters, trimmed, and a link of at
+  most 512 bytes. The share sheet and the browser's sheet carry both (the
+  browser's titled `productName`), X's post gets the line as its text, and the
+  clipboard fallback copies both. The status names `productName` and the
+  host's link.
+- **`false`** turns the card off. Setup then ends as "Start now" does: the
+  welcome note is open, and the note at Settings shows.
+- A card that breaks these rules throws at registration.
+- The scenic banner has no site line under a host. A plain first run's banner
+  is words alone, as before.
+
+`thanksCardContent` (`src/lib/thanksBanner.ts`) is the one place that answers
+what the card holds.
+
+**Rotli's other links** follow the same rule, `rotliLinks()` in the registry:
+they show with no host, and never under one. They are the rest state's
+`rotli.co` and "source on GitHub" (all tabs closed), and the three feedback
+lanes, which open an issue on Rotli's repository: the sidebar footer's button
+(with its switch in Settings › Appearance), the "Send feedback" action, and
+About's link when a host gave no `aboutBody`. A host has no seam for feedback
+of its own. About's website link and the third-party credits are unchanged
+(see `aboutBody`).
+
+## Shortcut lines
+
+Rust registers Rotli's system-wide chords (⌥Space, ⌥C, ⌥Q, ⌥A and ⌥F) only in
+the build that owns shared state. A line that names one is true there and
+false anywhere else. So every such line asks one value,
+`SYSTEM_SHORTCUTS` (`src/lib/appIdentity.ts`), which comes from the bundle ID.
+It never asks whether a host registered: a host module on Rotli's own ID has
+the shortcuts and keeps the lines, and another ID with no host loses them.
+
+Where the build registers none:
+
+| Place | What happens |
+|---|---|
+| Settings › General, the note under the switches | Not drawn |
+| Settings › General, Quick note | "A floating note — open any note in it, …", with no chord to summon it |
+| Settings › Appearance, the Chat section | "Your chats and their folders." |
+| Settings › Security | "quick captures are secure at birth", with no chord |
+| Settings › Keybindings | No row for a system-wide action; there is nothing to bind |
+| First run | No Shortcuts step, whoever wrote the order. A host's blocks on that step don't show |
+| The palette and every other chord hint | No chord for a system-wide action (`currentChordFromBindings`). The actions still run from the palette |
+| Empty states and the Quick access hints | The same sentence without the chord |
+| The welcome note | "Open **Chat** and ask about one of your notes." in Rotli's note, under any name. A host's own note is its own. The catalog holds the replacement, and Rust (`welcome_seed.rs`) and the page (`welcomeLessons.ts`) both read it |
+| A plain notes folder's first note | The welcome note, because Rotli's historical one names two chords |
+
+Standalone Rotli draws exactly what it drew.
+
 ## First run under a host
 
 `AppHost.firstRun` (`HostFirstRun` in `src/host/registry.ts`) shapes setup.
@@ -1330,7 +1426,8 @@ Rotli gives the slots and the order; what goes in them is the host's. With no
   renders, so standalone screens keep their CSS untouched. Re-cut from the
   private merge thread's plain first run, behind this option.
 - **`order`**: the step ids in order, Rotli's (`you`, `vault`, `librarian`,
-  `shortcuts`) and the host's. It starts with `you`, which sets up the first
+  `shortcuts`) and the host's. Where the build registers no system-wide
+  shortcut, `shortcuts` leaves the order, named or not (`offeredSteps`). It starts with `you`, which sets up the first
   window, and holds `vault`, the one thing setup can't do without. Absent:
   Rotli's four, then the host's steps.
 - **`steps`**: a host's own screens (`HostSetupStep`): an id that isn't
@@ -1373,8 +1470,10 @@ Everything left saying "Rotli" is listed in
 - **Rotli's names** (`rotli-name`): Breve's "Rotli linen, cocoa, and clay"
   PDF themes. "A Rotli vault", where it names what kind of vault something
   is, is `vault-format`.
-- **Rotli the project** (`rotli-project`). The thank-you card's GitHub star
-  and share line, and the feedback issue's build line ("Rotli 1.9.7").
+- **Rotli the project** (`rotli-project`). The feedback issue's build line
+  ("Rotli 1.9.7"), which a host never opens.
+- **Rotli's thank-you card** (`defaults`). Its paragraph and share lines are
+  what a host's `thanksCard` replaces.
 - **About's own body** (`defaults`) until `aboutBody` replaces it.
 - **Standalone only** (`standalone-only`): Breve's scheduler and login item.
   In Settings the updater's words follow `productName`. General has no Finder
@@ -1407,6 +1506,8 @@ shows "Hide …" only, since it leaves system-wide chords out.
 ## Not built yet
 
 - **Hosts can't add yet:** sidebar fronts.
+- **No seam for a host's feedback link**, so a host has no feedback lane of
+  Rotli's making.
 - **No seam for a host's own windows or pages.** A host plugin can still
   create webviews of its own, and then "Scoping Rotli's commands" applies.
 - **The notes rows of General and Connections** still show when notes are off.
@@ -1520,6 +1621,26 @@ shows "Hide …" only, since it leaves system-wide chords out.
 ## Proof
 
 This list says only what was run.
+
+- **The thank-you card and the shortcut lines** (2026-11-28, tests and the
+  browser lane; no native build launched).
+  - **A second twin.** The test host's lane runs on `com.rotli.app`, where the
+    shortcuts exist, so it couldn't show this. `playwright.config.ts` now
+    starts a second dev server built as `com.example.host`
+    (`ROTLI_APP_IDENTIFIER`, with its own Vite cache).
+  - **Red first.** All ten tests of `e2e/host-shortcuts-links.spec.ts` failed
+    on `origin/dev`: Rotli's paragraph, buttons and `rotli.co` on the host's
+    card, "The link to Rotli is copied", the lines in General, Appearance and
+    Security, five Keybindings rows, the Shortcuts step, the feedback button
+    and "Press ⌥A" in the welcome note. The extended `check:product-name`,
+    run on the old source, failed on the card's strings, its unlisted links
+    and nine ungated shortcut lines. The new unit tests failed, and so did
+    `a_build_with_no_system_wide_shortcuts_seeds_no_chord_for_one` against a
+    stub with the old behaviour.
+  - **Standalone, browser lane.** Eight screens (the card, the Shortcuts step,
+    General, Appearance, Security, Keybindings, the rest state and the
+    palette), three runs on `origin/dev` and three on the change. All 24 after
+    shots matched a base run with 0 differing pixels, with the same text.
 
 - **The seed set, What's new and Settings' words** (2026-11-28, tests and the
   browser lane; no native build launched).

@@ -1,5 +1,6 @@
 import { memo } from "react";
 
+import { SYSTEM_SHORTCUTS } from "../../lib/appIdentity";
 import { SHOW_HOTKEYS } from "../../lib/hotkeyHint";
 import { iconKind } from "../../lib/sidebarLook";
 import { QUICK_MAX, togglePinQuick } from "../../state/quick";
@@ -45,7 +46,7 @@ export const QuickAccessStar = memo(function QuickAccessStar({
     ? "Unstar — remove from Quick access"
     : full
       ? `Quick access is full (${QUICK_MAX}) — unstar one first`
-      : SHOW_HOTKEYS
+      : SHOW_HOTKEYS && SYSTEM_SHORTCUTS
         ? "Star for Quick access (the ⌥ Quick window)"
         : "Star for Quick access";
   return (

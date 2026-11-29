@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 
-function config(file: string, ports: { desktop?: string; web?: string } = {}) {
+interface Server {
+  command: string;
+  url: string;
+  reuseExistingServer: boolean;
+  env?: Record<string, string>;
+}
+
+function config(file: string, ports: { desktop?: string; web?: string; host?: string } = {}) {
   const url = new URL(`../${file}`, import.meta.url).href;
   const result = Bun.spawnSync(
     [
@@ -9,14 +16,21 @@ function config(file: string, ports: { desktop?: string; web?: string } = {}) {
       `const {default:c} = await import(${JSON.stringify(url)}); console.log(JSON.stringify({baseURL:c.use.baseURL,webServer:c.webServer}));`,
     ],
     {
-      env: { ...process.env, ROTLI_E2E_PORT: ports.desktop ?? "", ROTLI_WEB_E2E_PORT: ports.web ?? "" },
+      env: {
+        ...process.env,
+        ROTLI_E2E_PORT: ports.desktop ?? "",
+        ROTLI_WEB_E2E_PORT: ports.web ?? "",
+        ROTLI_E2E_HOST_PORT: ports.host ?? "",
+      },
     },
   );
   if (result.exitCode !== 0) throw new Error(result.stderr.toString());
-  return JSON.parse(result.stdout.toString()) as {
+  const { baseURL, webServer } = JSON.parse(result.stdout.toString()) as {
     baseURL: string;
-    webServer: { command: string; url: string; reuseExistingServer: boolean };
+    webServer: Server | Server[];
   };
+  const servers = [webServer].flat();
+  return { baseURL, webServer: servers[0]!, servers };
 }
 
 test("Web tests can use an isolated port for both browser and server", () => {
@@ -29,9 +43,22 @@ test("Web tests can use an isolated port for both browser and server", () => {
 test.each(["playwright.config.ts", "playwright.web.config.ts"])(
   "%s refuses to reuse another checkout's server",
   (file) => {
-    expect(config(file).webServer.reuseExistingServer).toBe(false);
+    const { servers } = config(file);
+    expect(servers.map((server) => server.reuseExistingServer)).toEqual(servers.map(() => false));
   },
 );
+
+test("the desktop lane's second server is the same twin built as another app, on its own port", () => {
+  const second = (ports?: { desktop?: string; host?: string }) =>
+    config("playwright.config.ts", ports).servers[1]!;
+  expect(second().url).toBe("http://localhost:1423");
+  expect(second().env?.ROTLI_APP_IDENTIFIER).toBe("com.example.host");
+  expect(second().env?.ROTLI_VITE_CACHE_DIR).toBeTruthy();
+  expect(second({ desktop: "1462" }).url).toBe("http://localhost:1465");
+  expect(second({ host: "1470" }).command).toContain("--port 1470 --strictPort");
+  // the first is standalone Rotli: it names no other app
+  expect(config("playwright.config.ts").webServer.env).toBeUndefined();
+}, 20_000);
 
 test("the two lanes retain their defaults and independent overrides", () => {
   expect(config("playwright.config.ts").baseURL).toBe("http://localhost:1420");

@@ -4,6 +4,7 @@
 // in src/lib/sidebarFronts.ts; state/fronts.ts applies them.
 
 import { productName } from "../../host/registry";
+import { SYSTEM_SHORTCUTS } from "../../lib/appIdentity";
 import { type Front, canTurnOff, enabledFronts, homeFront } from "../../lib/sidebarFronts";
 import { regroupChat } from "../../state/chatWindow";
 import { useChatWindowStore } from "../../state/chatWindowStore";
@@ -15,7 +16,9 @@ export const FRONT_LABEL: Record<Front, string> = { notes: "Notes", chat: "Chat"
 
 const FRONT_DESC: Record<Front, string> = {
   notes: "All notes, Captures, Tasks, Main, and your files.",
-  chat: "Your chats, their folders, and ⌥A from anywhere.",
+  chat: SYSTEM_SHORTCUTS
+    ? "Your chats, their folders, and ⌥A from anywhere."
+    : "Your chats and their folders.",
   breve: "Your briefs, watchlist, and routines.",
 };
 

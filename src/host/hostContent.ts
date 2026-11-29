@@ -36,7 +36,23 @@ export interface HostWhatsNew {
   changelogUrl?: string;
 }
 
+/** A host's thank-you card after first run. Rotli's own paragraph and links
+ * never show under a host: each part is the host's, and absent means gone. */
+export interface HostThanksCard {
+  /** The card's paragraph; absent or empty, none. */
+  body?: string;
+  /** The host's own repository on GitHub, behind the GitHub mark; absent, no
+   * button. */
+  repoUrl?: string;
+  /** The line and https link that Share and X pass on; absent, neither. */
+  share?: { text: string; url: string };
+}
+
 export interface HostContent {
+  /** The thank-you card: the host's own parts, or false for no card at all
+   * (setup then ends as "Start now" does). Absent: a thank-you with no
+   * paragraph and no links. */
+  thanksCard?: HostThanksCard | false;
   welcome?: HostWelcome;
   whatsNew?: HostWhatsNew;
   /** The name shown for a theme family, by Rotli's family id. The ids, and
@@ -118,13 +134,40 @@ export function seedSetIsDistinct(set: readonly SeedEntry[]): boolean {
   return titles.size === set.length && names.size === set.length;
 }
 
+/** What the Mac's share sheet takes (src-tauri/src/share_sheet.rs): a short
+ * line and one https link. */
+const SHARE_TEXT_MAX = 280;
+const SHARE_URL_MAX = 512;
+const httpsLink = (url: unknown): url is string =>
+  typeof url === "string" &&
+  /^https:\/\/[^\s\p{Cc}]+$/u.test(url) &&
+  new TextEncoder().encode(url).length <= SHARE_URL_MAX;
+
+function usableThanksCard(card: unknown): boolean {
+  if (card === undefined || card === false) return true;
+  if (typeof card !== "object" || card === null) return false;
+  const { body, repoUrl, share } = card as Record<keyof HostThanksCard, unknown>;
+  if (body !== undefined && typeof body !== "string") return false;
+  // the button wears GitHub's mark, so it goes to GitHub
+  if (repoUrl !== undefined && !(httpsLink(repoUrl) && /^https:\/\/github\.com\/[^/]/.test(repoUrl)))
+    return false;
+  if (share === undefined) return true;
+  const { text, url } = (share ?? {}) as { text?: unknown; url?: unknown };
+  const length = typeof text === "string" ? [...text.trim()].length : 0;
+  return length > 0 && length <= SHARE_TEXT_MAX && httpsLink(url);
+}
+
 /** Throws when what a host brings can't be used. `inName` writes Rotli's
  * catalog in the host's name, so its set is checked as the vault gets it. */
 export function validateHostContent(
   host: HostContent,
   inName: (text: string) => string = (text) => text,
 ): void {
-  const { welcome, whatsNew, themeFamilyNames } = host;
+  const { welcome, whatsNew, themeFamilyNames, thanksCard } = host;
+  if (!usableThanksCard(thanksCard))
+    throw new Error(
+      `A host's thank-you card is false or { body?, repoUrl? (on github.com), share?: { text (1–${SHARE_TEXT_MAX} characters), url (https) } }`,
+    );
   if (welcome?.note !== undefined && !namesItself(welcome.note))
     throw new Error("A host's welcome note starts with a `# Title` line and has no frontmatter");
   if (

@@ -2,7 +2,7 @@
   "categories": {
     "defaults": "Rotli's own default for a host word: in the module that supplies the host words, or where the text a host word replaces is drawn (About's body, which aboutBody replaces)",
     "rotli-name": "a name that belongs to Rotli whatever app runs it, off the screens a host shows (Breve's Rotli PDF themes)",
-    "rotli-project": "Rotli the open-source project: its GitHub repository, the share line, the feedback issue",
+    "rotli-project": "Rotli the open-source project: the feedback issue's build line",
     "standalone-only": "shown only by the standalone build: the updater, the Finder Quick Action, Breve's scheduler and login item, which a host build never runs",
     "web-only": "Rotli Web, Rotli Helper and Rotli for Mac: shown only by the web build and its helper, which no host ships",
     "model-read": "text a model reads (prompts, tool descriptions and results); rewording it needs the model evals (AGENTS.md)",
@@ -13,11 +13,15 @@
     "parity-pinned": "a TS↔Rust shared constant pinned in scripts/fixtures/parity.json; still Rotli's under a host (host-seams.md, What a host still sees)"
   },
   "hostScreens": {
-    "why": "Files whose text a host's screens draw: every Settings pane and Appearance's theme family names. An action's title (registerAction) counts wherever it is, because Keybindings lists it. Only these categories may stay there; everything else goes through the host words.",
+    "why": "Files whose text a host's screens draw: every Settings pane, Appearance's theme family names and the thank-you card after setup. An action's title (registerAction) counts wherever it is, because Keybindings lists it. Only these categories may stay there; everything else goes through the host words.",
     "files": [
       "src/components/settingsSurface.tsx",
       "src/components/settings/",
-      "src/state/themeChoices.ts"
+      "src/state/themeChoices.ts",
+      "src/components/thanksDialog.tsx",
+      "src/components/onboarding/thanksBannerScene.tsx",
+      "src/lib/thanksBanner.ts",
+      "src/services/thanksShare.ts"
     ],
     "categories": [
       "defaults",
@@ -338,14 +342,6 @@
       "Rotli Helper isn't answering — click to reconnect": "web-only",
       "Checking Rotli Helper…": "web-only"
     },
-    "src/components/thanksDialog.tsx": {
-      "Share Rotli": "rotli-project",
-      "Star Rotli on GitHub": {
-        "category": "rotli-project",
-        "count": 2
-      },
-      "Rotli is made in the open. If it earns a place on your Mac, a star on GitHub helps other people find it, and sharing it with a friend helps even more.": "rotli-project"
-    },
     "src/components/titlebar.tsx": {
       "Rotli — back to the site": "web-only",
       "Rotli": "web-only"
@@ -379,9 +375,7 @@
     },
     "src/host/registry.ts": {
       "Rotli": "defaults",
-      "About Rotli": "defaults",
-      "System-wide shortcuts stay with Rotli, so open this app from its menu-bar icon.": "defaults",
-      "system-wide shortcuts stay with Rotli": "defaults"
+      "About Rotli": "defaults"
     },
     "src/lib/feedback.ts": {
       "Rotli": "rotli-project",
@@ -405,10 +399,9 @@
       "Rotli": "web-only"
     },
     "src/lib/thanksBanner.ts": {
-      "I just set up Rotli: a calm, local-first workspace for notes, tasks, and AI, in one folder I own.": "rotli-project",
-      "I’ve started using Rotli for notes. It keeps everything in a folder on your Mac, no account needed.": "rotli-project",
-      "The link to Rotli is copied. Paste it anywhere.": "rotli-project",
-      "Couldn’t share from here. Rotli lives at": "rotli-project"
+      "I just set up Rotli: a calm, local-first workspace for notes, tasks, and AI, in one folder I own.": "defaults",
+      "I’ve started using Rotli for notes. It keeps everything in a folder on your Mac, no account needed.": "defaults",
+      "Rotli is made in the open. If it earns a place on your Mac, a star on GitHub helps other people find it, and sharing it with a friend helps even more.": "defaults"
     },
     "src/lib/whatsNew.ts": {
       "Rotli Web only": "web-only"
@@ -434,9 +427,6 @@
       "Paired with Rotli Helper. Chat can use the AI tools on this computer.": "web-only",
       "Couldn’t pair with Rotli Helper —": "web-only"
     },
-    "src/services/thanksShare.ts": {
-      "Rotli": "rotli-project"
-    },
     "src/services/vaultScaffold.ts": {
       "# MAP The index of this Rotli vault.": "vault-format"
     },
@@ -445,6 +435,33 @@
     },
     "src/services/webVaultIo.ts": {
       "this file can't move (outside Rotli storage)": "web-only"
+    }
+  },
+  "links": {
+    "src/lib/feedback.ts": {
+      "https://github.com/SethMed7/rotli": "the one definition; its readers are listed here"
+    },
+    "src/lib/thanksBanner.ts": {
+      "ROTLI_REPO_URL": "Rotli's card alone: thanksCardContent returns it only where rotliLinks()",
+      "https://rotli.co": "SITE_URL, in Rotli's card alone",
+      "rotli.co": "the site on Rotli's scenic banner, in Rotli's card alone"
+    },
+    "src/lib/whatsNew.ts": {
+      "https://rotli.co/changelog/": "whatsNewSource gives it only with no host"
+    },
+    "src/components/paneEmptyState.tsx": {
+      "ROTLI_REPO_URL": "the rest state's links draw only where rotliLinks()",
+      "SITE_URL": "the rest state's links draw only where rotliLinks()",
+      "rotli.co": "the rest state's links draw only where rotliLinks()"
+    },
+    "src/components/settingsSurface.tsx": {
+      "feedbackUrl": "handed to AboutPane, which draws the link only with no host (rotliLinks())"
+    },
+    "src/keys/appLinkActions.ts": {
+      "feedbackUrl": "the Send feedback action registers only where rotliLinks()"
+    },
+    "src/components/webChatSetupDialog.tsx": {
+      "https://rotli.co": "Rotli Web's dialog, which no host ships"
     }
   }
 }

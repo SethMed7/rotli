@@ -9,7 +9,7 @@
 // The Librarian entry is the old Activity row — it's the Librarian's journal, so
 // it wears the Librarian's name; internal ids keep "activity".
 
-import { productName } from "../../host/registry";
+import { productName, rotliLinks } from "../../host/registry";
 import { dispatch } from "../../keys/registry";
 import { webVaultName } from "../../lib/browserVault";
 import type { Hidden } from "../../lib/hideable";
@@ -167,7 +167,7 @@ export function SidebarFooter() {
         </button>
       )}
       <SettingsFootButton updateAvailable={updateAvailable} />
-      {!hidden.feedback && (
+      {feedbackShown(hidden) && (
         <button
           type="button"
           className="sb-footbtn"
@@ -183,9 +183,12 @@ export function SidebarFooter() {
   );
 }
 
+/** Feedback files an issue on Rotli's repository: standalone's button only. */
+const feedbackShown = (hidden: Hidden): boolean => !hidden.feedback && rotliLinks();
+
 /** Whether the footer has anything besides Settings to show. */
 export function footerShown(hidden: Hidden): boolean {
-  return !hidden.files || !hidden.librarian || !hidden.feedback;
+  return !hidden.files || !hidden.librarian || feedbackShown(hidden);
 }
 
 /** A badge's number, short enough to sit on an icon. */

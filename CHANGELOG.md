@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Host builds bring their own thank-you card, or none.** For apps built on
+  Rotli's shell: `registerHost({ thanksCard })` gives the card after setup its
+  paragraph, its GitHub repository and its share line and link, each shown only
+  when given. `false` turns the card off. Standalone Rotli's card is
+  unchanged.
+
 - **Host builds can seed a new vault with their own notes.** For apps built on
   Rotli's shell: `HostWords::welcome_note` and the new `welcome_lessons` (with
   `registerHost({ welcome })` for the page) are the notes a new vault starts
@@ -71,6 +77,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stream as they're written.
 
 ### Fixed
+
+- **Host builds no longer show Rotli's links or promise shortcuts they don't
+  have.** For apps built on Rotli's shell: the card after setup, the empty tab
+  pane and the feedback lanes no longer lead to Rotli's site or repository.
+  Where a build registers no system-wide shortcuts, Settings, first run, the
+  command palette, the empty states and Rotli's welcome note stop naming them,
+  and Keybindings lists only what can be bound. Standalone Rotli is unchanged.
 
 - **`rotli open` during setup is no longer lost.** A request that arrived while
   first run (or any setup or vault screen) was showing was used up behind that

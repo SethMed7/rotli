@@ -13,9 +13,14 @@
 import { useState } from "react";
 
 import { plainFirstRun, productName } from "../host/registry";
-import { ROTLI_REPO_URL } from "../lib/feedback";
-import { shareOnXUrl, shareStatus } from "../lib/thanksBanner";
-import { openLink, shareRotli } from "../services/thanksShare";
+import {
+  type ThanksCardContent,
+  type ThanksShare,
+  shareOnXUrl,
+  shareStatus,
+  thanksCardContent,
+} from "../lib/thanksBanner";
+import { openLink, shareThanks } from "../services/thanksShare";
 import { useOnboardingThanks } from "../state/onboardingThanks";
 import { showSettingsHintNow } from "../state/settingsHint";
 import { startTour } from "../state/tour";
@@ -25,10 +30,12 @@ import { WebDialogFrame } from "./webDialogFrame";
 
 export function ThanksDialog() {
   const open = useOnboardingThanks((s) => s.open);
-  return open ? <ThanksCard /> : null;
+  const content = open ? thanksCardContent() : null;
+  return content ? <ThanksCard content={content} /> : null;
 }
 
-function ThanksCard() {
+function ThanksCard({ content }: { content: ThanksCardContent }) {
+  const { body, repoUrl, share, site } = content;
   const hide = useOnboardingThanks((s) => s.hide);
   const [status, setStatus] = useState("");
   const [sharing, setSharing] = useState(false);
@@ -41,11 +48,11 @@ function ThanksCard() {
     hide();
     showSettingsHintNow();
   };
-  const share = async (button: HTMLElement) => {
+  const passOn = async (button: HTMLElement, what: ThanksShare) => {
     setSharing(true);
     setStatus("");
     try {
-      setStatus(shareStatus(await shareRotli(button)));
+      setStatus(shareStatus(await shareThanks(button, what), what.url));
     } finally {
       setSharing(false);
     }
@@ -59,39 +66,47 @@ function ThanksCard() {
       onClose={startNow}
       actions={
         <>
-          <div className="thanks-actions" role="group" aria-label="Share Rotli">
-            <button
-              type="button"
-              className="rename-btn thanks-share"
-              disabled={sharing}
-              onClick={(event) => void share(event.currentTarget)}
-            >
-              <ShareGlyph size={14} />
-              Share
-            </button>
-            {/* the brands' own logos, nothing around them: people know them */}
-            <button
-              type="button"
-              className="thanks-logo"
-              aria-label="Star Rotli on GitHub"
-              title="Star Rotli on GitHub"
-              onClick={() => void openLink(ROTLI_REPO_URL)}
-            >
-              <GitHubMarkGlyph size={18} />
-            </button>
-            <button
-              type="button"
-              className="thanks-logo"
-              aria-label="Share on X"
-              title="Share on X"
-              onClick={() => void openLink(shareOnXUrl())}
-            >
-              <XMarkGlyph size={16} />
-            </button>
-            <span className="thanks-status" role="status">
-              {status}
-            </span>
-          </div>
+          {(share || repoUrl) && (
+            <div className="thanks-actions" role="group" aria-label={`Share ${productName()}`}>
+              {share && (
+                <button
+                  type="button"
+                  className="rename-btn thanks-share"
+                  disabled={sharing}
+                  onClick={(event) => void passOn(event.currentTarget, share)}
+                >
+                  <ShareGlyph size={14} />
+                  Share
+                </button>
+              )}
+              {/* the brands' own logos, nothing around them: people know them */}
+              {repoUrl && (
+                <button
+                  type="button"
+                  className="thanks-logo"
+                  aria-label={`Star ${productName()} on GitHub`}
+                  title={`Star ${productName()} on GitHub`}
+                  onClick={() => void openLink(repoUrl)}
+                >
+                  <GitHubMarkGlyph size={18} />
+                </button>
+              )}
+              {share && (
+                <button
+                  type="button"
+                  className="thanks-logo"
+                  aria-label="Share on X"
+                  title="Share on X"
+                  onClick={() => void openLink(shareOnXUrl(share))}
+                >
+                  <XMarkGlyph size={16} />
+                </button>
+              )}
+              <span className="thanks-status" role="status">
+                {status}
+              </span>
+            </div>
+          )}
           {/* then what's next, on its own row so neither button is squeezed */}
           <div className="thanks-next">
             <button type="button" className="rename-btn" onClick={takeTour}>
@@ -104,11 +119,8 @@ function ThanksCard() {
         </>
       }
     >
-      <p className="thanks-note">
-        Rotli is made in the open. If it earns a place on your Mac, a star on GitHub helps other people find
-        it, and sharing it with a friend helps even more.
-      </p>
-      {plainFirstRun() ? <PlainThanksBanner /> : <ThanksBannerScene />}
+      {body && <p className="thanks-note">{body}</p>}
+      {plainFirstRun() ? <PlainThanksBanner /> : <ThanksBannerScene site={site} />}
     </WebDialogFrame>
   );
 }

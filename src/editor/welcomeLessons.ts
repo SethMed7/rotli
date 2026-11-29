@@ -1,6 +1,7 @@
 import catalog from "../assets/welcome.json" with { type: "json" };
 import { type SeedEntry, welcomeSetFor } from "../host/hostContent";
 import { type AppHost, appHost, DEFAULT_PRODUCT_NAME, productName } from "../host/registry";
+import { SYSTEM_SHORTCUTS } from "../lib/appIdentity";
 import { PLATFORM, type Platform } from "../lib/featurePolicy";
 
 interface WelcomeEntry {
@@ -10,6 +11,7 @@ interface WelcomeEntry {
   filename: string;
   body: string;
   webReplacements?: readonly { desktop: string; web: string }[];
+  noSystemShortcutReplacements?: readonly { desktop: string; plain: string }[];
 }
 
 /** The one catalog: the root welcome note first, then the three lessons in the
@@ -35,13 +37,29 @@ export const WELCOME_LESSONS: readonly WelcomeEntry[] = WELCOME_CATALOG.slice(1)
 
 export { titleOf } from "../host/hostContent";
 
+/** Rotli's catalog as a build with no system-wide shortcuts seeds it: no line
+ * teaches a chord nothing answers (`welcome_lessons.rs` is the Rust twin). */
+function withoutSystemShortcuts(catalogForBuild: readonly WelcomeEntry[]): readonly WelcomeEntry[] {
+  return catalogForBuild.map((entry) => ({
+    ...entry,
+    body: (entry.noSystemShortcutReplacements ?? []).reduce(
+      (body, replacement) => body.replace(replacement.desktop, replacement.plain),
+      entry.body,
+    ),
+  }));
+}
+
 /** The notes a new vault starts with in this build: Rotli's catalog, or under
  * a host its own set (`AppHost.welcome`), any part it leaves out Rotli's in
  * the host's name. Rust writes the same set into a vault on the Mac
  * (src-tauri/src/welcome_seed.rs); this one seeds the browser twin and gives
  * Settings its count. */
-export function welcomeCatalog(host: AppHost | null = appHost()): readonly SeedEntry[] {
-  if (!host) return WELCOME_CATALOG;
+export function welcomeCatalog(
+  host: AppHost | null = appHost(),
+  systemShortcuts: boolean = SYSTEM_SHORTCUTS,
+): readonly SeedEntry[] {
+  const rotlis = systemShortcuts ? WELCOME_CATALOG : withoutSystemShortcuts(WELCOME_CATALOG);
+  if (!host) return rotlis;
   const name = productName(host);
-  return welcomeSetFor(WELCOME_CATALOG, host.welcome, (text) => text.replaceAll(DEFAULT_PRODUCT_NAME, name));
+  return welcomeSetFor(rotlis, host.welcome, (text) => text.replaceAll(DEFAULT_PRODUCT_NAME, name));
 }

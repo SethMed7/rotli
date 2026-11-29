@@ -22,6 +22,13 @@ export function stepOfPhase(phase: OnboardingPhase): string | null {
   return phase.startsWith("host:") ? phase.slice("host:".length) : phase;
 }
 
+/** The steps this build offers. With no system-wide shortcuts the Shortcuts
+ * step has nothing true to say (three chords "from any app"), so it leaves the
+ * order, whoever wrote the order. */
+export function offeredSteps(order: readonly string[], systemShortcuts: boolean): readonly string[] {
+  return systemShortcuts ? order : order.filter((step) => step !== "shortcuts");
+}
+
 /** The step to show for a saved phase, or "skipped" for Skip's folder
  * prompt. A phase this order doesn't hold (a host step since removed, a step
  * the host left out, a host's phase read by standalone Rotli) starts again at

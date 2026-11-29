@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import catalog from "../assets/welcome.json" with { type: "json" };
 import { WELCOME_CATALOG, WELCOME_LESSONS, WELCOME_NOTE, welcomeCatalogForPlatform } from "./welcomeLessons";
 
 test("the catalog is the root welcome note plus three uniquely titled lessons that read as plain notes", () => {
@@ -71,4 +72,21 @@ test("standalone seeds exactly Rotli's catalog; a host its own set, or Rotli's i
   // the same file name Rust's welcome_seed.rs gives a title
   expect(welcomeCatalog({ welcome: { note: "# Q/R: plan*\n" } })[0]!.filename).toBe("Q-R- plan-.md");
   expect(welcomeCatalog({ welcome: { lessons: [] } })).toHaveLength(1);
+});
+
+test("a build with no system-wide shortcuts seeds Rotli's welcome note without one", async () => {
+  const { welcomeCatalog } = await import("./welcomeLessons");
+  // the catalog's own replacement, which Rust reads too
+  const reword = catalog[0]!.noSystemShortcutReplacements![0]!;
+  expect(reword.desktop).toContain("⌥A");
+  const named = { words: { productName: "Sample App" } };
+  for (const host of [null, named]) {
+    expect(welcomeCatalog(host, true)[0]!.body).toContain(reword.desktop);
+    const [note, ...lessons] = welcomeCatalog(host, false);
+    expect(note!.body).toContain(reword.plain);
+    for (const entry of [note!, ...lessons]) expect(entry.body).not.toContain("⌥");
+  }
+  // a host's own words are its own
+  const own = { welcome: { note: "# Begin\n\nPress ⌥J.\n" } };
+  expect(welcomeCatalog(own, false)[0]!.body).toContain("Press ⌥J.");
 });

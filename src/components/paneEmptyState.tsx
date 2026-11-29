@@ -1,9 +1,11 @@
 // All tabs closed (only possible in the lone pane) — the quokka rest state
 // (the maintainer, 2026-07-28: "close all tabs and have an empty state"). Since
 // 2026-09-29 it's a small scene that matches the theme, the three ways back in,
-// and, very quietly, where Rotli lives: the site and its source. No quokka:
+// and, very quietly, where Rotli lives: the site and its source (standalone
+// only: a host's build shows no link of Rotli's). No quokka:
 // full-body characters live in Chat, Settings, and setup only.
 
+import { rotliLinks } from "../host/registry";
 import { dispatch } from "../keys/registry";
 import { ROTLI_REPO_URL } from "../lib/feedback";
 import { SHOW_HOTKEYS } from "../lib/hotkeyHint";
@@ -47,15 +49,17 @@ export function PaneEmptyState() {
           {SHOW_HOTKEYS && <kbd>⌘⌥T</kbd>} reopen tab
         </button>
       </p>
-      <p className="pane-empty-links">
-        <button type="button" onClick={() => void openLink(SITE_URL)}>
-          rotli.co
-        </button>
-        <span aria-hidden="true">·</span>
-        <button type="button" onClick={() => void openLink(ROTLI_REPO_URL)}>
-          source on GitHub
-        </button>
-      </p>
+      {rotliLinks() && (
+        <p className="pane-empty-links">
+          <button type="button" onClick={() => void openLink(SITE_URL)}>
+            rotli.co
+          </button>
+          <span aria-hidden="true">·</span>
+          <button type="button" onClick={() => void openLink(ROTLI_REPO_URL)}>
+            source on GitHub
+          </button>
+        </p>
+      )}
     </div>
   );
 }

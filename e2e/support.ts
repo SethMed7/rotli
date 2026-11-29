@@ -7,6 +7,14 @@
 
 import type { Locator, Page } from "@playwright/test";
 
+const E2E_PORT = Number(process.env.ROTLI_E2E_PORT) || 1420;
+
+/** The second dev server: the same twin built as another app
+ * (`ROTLI_APP_IDENTIFIER`, as a host build is), so it holds no shared state
+ * and registers no system-wide shortcut. playwright.config.ts starts it. */
+export const HOST_ID_PORT = Number(process.env.ROTLI_E2E_HOST_PORT) || E2E_PORT + 3;
+export const HOST_ID_URL = `http://localhost:${HOST_ID_PORT}`;
+
 const guarded = new WeakSet<Page>();
 
 /** Fail the running test on any uncaught error in the page — an exception or
@@ -32,6 +40,29 @@ export async function gotoApp(page: Page): Promise<void> {
   // both twins with one spec.
   await page.goto(process.env.ROTLI_E2E_APP_PATH ?? "/");
   await page.locator(".tabstrip").first().waitFor();
+}
+
+/** Open `path` as the synthetic "Example Host" (host-identity.fixture.ts is
+ * the page's entry, as a host build's own entry is). */
+export async function gotoExampleHost(page: Page, path = "/"): Promise<void> {
+  failOnPageErrors(page);
+  await page.route(/\/(\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      '<script type="module" src="/src/main.tsx">',
+      '<script type="module" src="/e2e/host-identity.fixture.ts">',
+    );
+    await route.fulfill({ response, body });
+  });
+  await page.goto(path);
+  // A host's entry imports Rotli's Settings, chat and first-run modules before
+  // the app, so a cold dev server on a small runner can take longer than an
+  // assertion's 5 s to show anything. Wait for the app itself, as gotoApp
+  // does, before asserting on it.
+  await page
+    .locator(path.includes("onboarding") ? ".setup-shell" : ".tabstrip")
+    .first()
+    .waitFor();
 }
 
 /** Set Appearance → Theme button to All 16 through the real control, so a

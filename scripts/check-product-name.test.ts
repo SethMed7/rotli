@@ -2,12 +2,16 @@ import { describe, expect, test } from "bun:test";
 
 import {
   isActionTitle,
+  linksToRotli,
   moduleLoadReads,
   namesTheApp,
   productNameFailures,
+  rotliLinkFailures,
   rustLiterals,
   scan,
+  systemChords,
   tsLiterals,
+  ungatedShortcutText,
 } from "./check-product-name.mjs";
 
 const texts = (found: { text: string }[]) => found.map((item) => item.text);
@@ -241,5 +245,82 @@ describe("check:product-name", () => {
   test("the tree passes with its allowlist", async () => {
     const allowlist = await Bun.file("scripts/product-name-allowlist.json").json();
     expect(productNameFailures(scan(process.cwd()), allowlist)).toEqual([]);
+  });
+});
+
+describe("check:product-name — links to Rotli", () => {
+  // the thank-you card's rows as they were, which a host showed as they are
+  const card = [
+    'import { ROTLI_REPO_URL } from "../lib/feedback";',
+    "const a = <button onClick={() => openLink(ROTLI_REPO_URL)}>x</button>;",
+    'const b = <span className="thanks-banner-site">rotli.co</span>;',
+    'const c = "https://github.com/SethMed7/rotli/releases";',
+    "// https://rotli.co in a comment is no link",
+    'const d = "rotli://open";',
+  ].join("\n");
+
+  test("a Rotli URL and an import of one of Rotli's link names are both found", () => {
+    expect(texts(linksToRotli("src/x.tsx", card))).toEqual([
+      "ROTLI_REPO_URL",
+      "rotli.co",
+      "https://github.com/SethMed7/rotli/releases",
+    ]);
+  });
+
+  test("an unlisted link fails, and so does a listed one that is gone or unexplained", () => {
+    const found = { "src/x.tsx": linksToRotli("src/x.tsx", card) };
+    const listed = {
+      "src/x.tsx": {
+        ROTLI_REPO_URL: "gated",
+        "rotli.co": "gated",
+        "https://github.com/SethMed7/rotli/releases": "gated",
+      },
+    };
+    expect(rotliLinkFailures(found, listed)).toEqual([]);
+    expect(rotliLinkFailures(found, {})).toHaveLength(3);
+    expect(rotliLinkFailures({}, { "src/x.tsx": { "rotli.co": "gated" } })).toHaveLength(1);
+    expect(
+      rotliLinkFailures(found, { "src/x.tsx": { ...listed["src/x.tsx"], "rotli.co": "" } }),
+    ).toHaveLength(1);
+  });
+});
+
+describe("check:product-name — system-wide shortcut text", () => {
+  const actions = [
+    'registerAction({ id: "a", defaultChord: "Alt+C", global: true, run() {} });',
+    'registerAction({ id: "b", defaultChord: "Alt+Space", global: true, run() {} });',
+    'registerAction({ id: "c", defaultChord: "Alt+T", run() {} });',
+  ].join("\n");
+  const chords = systemChords(actions);
+  const found = (source: string) => texts(ungatedShortcutText("src/x.tsx", source, chords));
+
+  test("the chords are the actions Rust registers system-wide, as copy writes them", () => {
+    expect(chords).toEqual(["⌥C", "⌥Space"]);
+  });
+
+  test("chord text in a string, a template or JSX fails outside the gate", () => {
+    // the rows as they were: Security, an empty state, the Quick window hint
+    expect(found("const a = <b>⌥C</b>;")).toEqual(["⌥C"]);
+    expect(found('const a = "Press ⌘T, or your Quick capture shortcut (⌥C), to start one.";')).toHaveLength(
+      1,
+    );
+    expect(found('const a = SHOW_HOTKEYS ? " (the ⌥ Quick window)" : "";')).toHaveLength(1);
+    expect(found("const a = `${name} takes no system-wide shortcuts`;")).toHaveLength(1);
+    // the wrong side of the gate, a negated gate and an either-or gate
+    expect(found('const a = SYSTEM_SHORTCUTS ? "plain" : "⌥C";')).toHaveLength(1);
+    expect(found('const a = !SYSTEM_SHORTCUTS && "⌥C";')).toHaveLength(1);
+    expect(found('const a = (SYSTEM_SHORTCUTS || other) && "⌥C";')).toHaveLength(1);
+  });
+
+  test("gated text passes, and other chords are not system-wide ones", () => {
+    for (const source of [
+      'const a = SYSTEM_SHORTCUTS ? "Press ⌥C" : "Press the button";',
+      'const a = SHOW_HOTKEYS && SYSTEM_SHORTCUTS ? " (the ⌥ Quick window)" : "";',
+      "const a = <p>{SYSTEM_SHORTCUTS && <b>⌥C</b>}</p>;",
+      'const a = !SYSTEM_SHORTCUTS ? "plain" : "⌥Space";',
+      'const a = "⌥⌘F, ⌥T, ⌥-click";',
+      "// ⌥C in a comment",
+    ])
+      expect(found(source)).toEqual([]);
   });
 });

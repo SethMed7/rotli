@@ -6,6 +6,7 @@
 // Global chords are registered with the OS in Rust; rebinding them round-trips
 // through the set_summon_shortcut invoke.
 
+import { SYSTEM_SHORTCUTS } from "../lib/appIdentity";
 import { LAUNCH_FEATURES, PLATFORM, type Platform } from "../lib/featurePolicy";
 import { emitRebind, setGlobalShortcut } from "../lib/tauri";
 import { resolveChord, useBindingsStore } from "./bindings";
@@ -99,7 +100,8 @@ export function currentChordFromBindings(
   overrides: Record<string, string | null>,
 ): string | null {
   const action = actions.get(actionId);
-  if (!action) return null;
+  // a system-wide chord this build never registers answers nothing
+  if (!action || (action.global && !SYSTEM_SHORTCUTS)) return null;
   const chord = resolveChord(overrides, actionId, action.defaultChord);
   return chordInBuild(chord, actionId, LAUNCH_FEATURES.hotkeys);
 }

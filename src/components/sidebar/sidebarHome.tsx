@@ -23,6 +23,7 @@ import {
 } from "react";
 
 import { dispatch } from "../../keys/registry";
+import { SYSTEM_SHORTCUTS } from "../../lib/appIdentity";
 import { canvasDropAt } from "../../lib/canvasDrop";
 import { createDragGhost } from "../../lib/dragGhost";
 import { SHOW_HOTKEYS } from "../../lib/hotkeyHint";
@@ -1151,7 +1152,7 @@ export function SidebarHome({ zoom, chats }: { zoom: number; chats: SidebarChatD
                 <>
                   The notes you reach for, arranged your way. Right-click a note and choose <b>Add to Main</b>
                   {hasBrain ? ", or drag one here from the Library" : ""} — then <b>★</b> your top {QUICK_MAX}{" "}
-                  for Quick access{SHOW_HOTKEYS ? " (the ⌥ Quick window)" : ""}.
+                  for Quick access{SHOW_HOTKEYS && SYSTEM_SHORTCUTS ? " (the ⌥ Quick window)" : ""}.
                 </>
               )}
             </p>

@@ -6,11 +6,12 @@
 // (the owner, 2026-10-09: "when done with the onboarding … the change logs").
 
 import { setDockVisible, setHideOnBlur } from "../lib/tauri";
+import { thanksCardContent } from "../lib/thanksBanner";
 import { highlightsFor, whatsNewSource } from "../lib/whatsNew";
 import { finishLeadsTo } from "../state/onboarding";
 import { useOnboardingThanks } from "../state/onboardingThanks";
 import { flushSettingsNow } from "../state/persist";
-import { armSettingsHint } from "../state/settingsHint";
+import { armSettingsHint, showSettingsHintNow } from "../state/settingsHint";
 import { useUiStore } from "../state/ui";
 import { showWhatsNew } from "../state/whatsNew";
 import { openSeededWelcome } from "./welcome";
@@ -21,8 +22,11 @@ export function finishFirstRun(appVersion: string): void {
   ui.setOnboarded(true);
   if (leadsTo === "welcome") {
     openSeededWelcome();
-    useOnboardingThanks.getState().show();
-    armSettingsHint();
+    // a host may turn the card off: setup then ends as its "Start now" does
+    if (thanksCardContent()) {
+      useOnboardingThanks.getState().show();
+      armSettingsHint();
+    } else showSettingsHintNow();
   } else {
     // seen as it shows, like the launch card (components/whatsNewDialog.tsx);
     // a host that brings no What's new shows none (lib/whatsNew.ts)

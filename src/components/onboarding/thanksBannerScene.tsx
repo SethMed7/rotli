@@ -33,7 +33,7 @@ export function PlainThanksBanner() {
   );
 }
 
-export function ThanksBannerScene() {
+export function ThanksBannerScene({ site }: { site: string | null }) {
   const family = useUiStore((s) => s.themeFamily);
   const scenery = SETTINGS_BACKDROPS[family] ?? SETTINGS_BACKDROPS.warm;
   return (
@@ -49,7 +49,7 @@ export function ThanksBannerScene() {
       <Character name="celebrating" size={220} className="thanks-banner-quokka" accessorized={false} />
       <figcaption className="thanks-banner-words">
         <BannerLines />
-        <span className="thanks-banner-site">rotli.co</span>
+        {site && <span className="thanks-banner-site">{site}</span>}
       </figcaption>
     </figure>
   );

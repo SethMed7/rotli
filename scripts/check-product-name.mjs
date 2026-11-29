@@ -20,10 +20,23 @@
 // gives it. There only the categories in `hostScreens.categories` may stay;
 // everything else goes through the host words. A category says why a word is
 // Rotli's, not that a host never draws it, so it can't be the test.
+//
+// Two more things a host must never show, which the name rules above can't see
+// (a URL and a key chord name no app):
+// - Links to Rotli. A literal with Rotli's site or repository, and an import
+//   of a name that holds such a link, must be listed under `links` with how it
+//   stays off a host's screen. e2e/host-shortcuts-links.spec.ts clicks the
+//   buttons; this stops a new one arriving unseen.
+// - System-wide shortcut text. The chords are the `global: true` actions' own
+//   defaults (src/keys/actions.ts). Text that names one must sit on the true
+//   side of a `SYSTEM_SHORTCUTS` condition, because only that build registers
+//   them (src/lib/appIdentity.ts).
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import ts from "typescript6";
+
+import { formatChord } from "../src/keys/chords.ts";
 
 export const ALLOWLIST = "scripts/product-name-allowlist.json";
 
@@ -103,44 +116,138 @@ const isModuleName = (node) =>
   ts.isExternalModuleReference(node.parent) ||
   (ts.isCallExpression(node.parent) && node.parent.expression.kind === ts.SyntaxKind.ImportKeyword);
 
-/** Every literal in one TypeScript source that names the app. */
-export function tsLiterals(path, source) {
-  const file = ts.createSourceFile(
+const parse = (path, source) =>
+  ts.createSourceFile(
     path,
     source,
     ts.ScriptTarget.Latest,
     true,
     path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
+
+const lineOf = (file, node) => file.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+
+/** The text a person could read in `node`: a string literal, a template part or
+ * JSX text; null for anything else, and for imports, class names, console
+ * lines and literal types. */
+function readableText(node) {
+  let text = null;
+  if (
+    ts.isStringLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node) ||
+    ts.isTemplateHead(node) ||
+    ts.isTemplateMiddle(node) ||
+    ts.isTemplateTail(node)
+  )
+    text = node.text;
+  else if (ts.isJsxText(node)) text = node.text.replace(/\s+/g, " ").trim();
+  if (!text || isModuleName(node) || isClassName(node) || inConsole(node)) return null;
+  return ts.isLiteralTypeNode(node.parent) ? null : text;
+}
+
+/** Every readable text in one TypeScript source that `keep` takes. */
+function readableWhere(file, keep, visitNode = () => {}) {
   const found = [];
   const visit = (node) => {
-    let text = null;
-    if (
-      ts.isStringLiteral(node) ||
-      ts.isNoSubstitutionTemplateLiteral(node) ||
-      ts.isTemplateHead(node) ||
-      ts.isTemplateMiddle(node) ||
-      ts.isTemplateTail(node)
-    )
-      text = node.text;
-    else if (ts.isJsxText(node)) text = node.text.replace(/\s+/g, " ").trim();
-    if (
-      text &&
-      namesTheApp(text) &&
-      !isModuleName(node) &&
-      !isClassName(node) &&
-      !inConsole(node) &&
-      !ts.isLiteralTypeNode(node.parent)
-    )
-      found.push({
-        text: text.replace(/\s+/g, " ").trim(),
-        line: file.getLineAndCharacterOfPosition(node.getStart()).line + 1,
-        ...(isActionTitle(node) ? { actionTitle: true } : {}),
-      });
+    const text = readableText(node);
+    if (text && keep(text, node))
+      found.push({ text: text.replace(/\s+/g, " ").trim(), line: lineOf(file, node), node });
+    visitNode(node, found);
     ts.forEachChild(node, visit);
   };
   visit(file);
   return found;
+}
+
+/** Every literal in one TypeScript source that names the app. */
+export function tsLiterals(path, source) {
+  return readableWhere(parse(path, source), namesTheApp).map(({ text, line, node }) => ({
+    text,
+    line,
+    ...(isActionTitle(node) ? { actionTitle: true } : {}),
+  }));
+}
+
+/** Rotli's own site and repository. */
+const ROTLI_URL = /rotli\.co\b|github\.com\/SethMed7/i;
+/** Names that hold a link to Rotli, or the words shared beside one. */
+const LINK_NAMES = new Set([
+  "ROTLI_REPO_URL",
+  "ROTLI_WEBSITE_URL",
+  "SITE_URL",
+  "CHANGELOG_URL",
+  "SHARE_CAPTION",
+  "SHARE_MESSAGE",
+  "feedbackUrl",
+]);
+
+/** Every way one source points at Rotli: a URL in its text, or an import of a
+ * name that holds one. */
+export function linksToRotli(path, source) {
+  const file = parse(path, source);
+  const imports = (node, found) => {
+    if (!ts.isImportSpecifier(node)) return;
+    const name = (node.propertyName ?? node.name).text;
+    if (LINK_NAMES.has(name)) found.push({ text: name, line: lineOf(file, node) });
+  };
+  return readableWhere(file, (text) => ROTLI_URL.test(text), imports).map(({ text, line }) => ({
+    text,
+    line,
+  }));
+}
+
+/** The system-wide chords as copy writes them: the default of every
+ * `global: true` action `source` registers. */
+export function systemChords(source) {
+  const chords = [];
+  const visit = (node) => {
+    if (ts.isObjectLiteralExpression(node)) {
+      const value = (name) =>
+        node.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === name)?.initializer;
+      const chord = value("defaultChord");
+      if (value("global")?.kind === ts.SyntaxKind.TrueKeyword && chord && ts.isStringLiteral(chord))
+        chords.push(formatChord(chord.text));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse("actions.ts", source));
+  return chords;
+}
+
+const GATE = "SYSTEM_SHORTCUTS";
+const isGate = (node) => ts.isIdentifier(node) && node.text === GATE;
+const isAnd = (node) =>
+  ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken;
+/** Whether `condition` being true means the build registers the shortcuts. */
+const asserts = (condition) =>
+  isGate(condition) ||
+  (ts.isParenthesizedExpression(condition) && asserts(condition.expression)) ||
+  (isAnd(condition) && (asserts(condition.left) || asserts(condition.right)));
+const denies = (condition) =>
+  ts.isPrefixUnaryExpression(condition) &&
+  condition.operator === ts.SyntaxKind.ExclamationToken &&
+  isGate(condition.operand);
+
+/** Whether `node` is only reached where the shortcuts are registered. */
+function behindTheGate(node) {
+  for (let at = node; at.parent; at = at.parent) {
+    const parent = at.parent;
+    if (ts.isConditionalExpression(parent)) {
+      if (at === parent.whenTrue && asserts(parent.condition)) return true;
+      if (at === parent.whenFalse && denies(parent.condition)) return true;
+    }
+    if (isAnd(parent) && at === parent.right && asserts(parent.left)) return true;
+  }
+  return false;
+}
+
+/** Text in one source that names a system-wide shortcut where a build without
+ * them would still show it. */
+export function ungatedShortcutText(path, source, chords) {
+  const named = new RegExp(`(?:${chords.join("|")})(?![A-Za-z])|⌥ Quick|system-wide shortcut`);
+  return readableWhere(parse(path, source), (text, node) => named.test(text) && !behindTheGate(node)).map(
+    ({ text, line }) => ({ text, line }),
+  );
 }
 
 /** Whether `file`'s text is drawn on a screen a host shows (`hostScreens.files`:
@@ -165,16 +272,13 @@ const NAME_READS = new Set([
   "welcomeCatalog",
   "welcomeLessonCount",
   "whatsNewSource",
+  "rotliLinks",
+  "thanksCardContent",
+  "visibilityItems",
 ]);
 
 export function moduleLoadReads(path, source) {
-  const file = ts.createSourceFile(
-    path,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
+  const file = parse(path, source);
   const found = [];
   const visit = (node) => {
     if (ts.isFunctionLike(node) || ts.isClassStaticBlockDeclaration(node)) return;
@@ -235,15 +339,64 @@ export function rustLiterals(source) {
 /** Module-load reads of the host's name across src/, as failures. */
 export function moduleLoadFailures(root) {
   const failures = [];
-  for (const path of walk(
-    join(root, "src"),
-    (p) => /\.tsx?$/.test(p) && !isTestSide(p) && !p.endsWith(".d.ts"),
-  )) {
+  for (const path of sources(root)) {
     const rel = relative(root, path);
     if (MODULE_LOAD_READERS.has(rel) || rel === "src/host/registry.ts") continue;
     for (const { call, line } of moduleLoadReads(path, readFileSync(path, "utf8")))
       failures.push(
         `${rel}:${line}: ${call}() runs as the module loads, which locks the host registry before a host that imports this module can register; read it inside a function or a getter`,
+      );
+  }
+  return failures;
+}
+
+const sources = (root) =>
+  walk(join(root, "src"), (p) => /\.tsx?$/.test(p) && !isTestSide(p) && !p.endsWith(".d.ts"));
+
+/** The links to Rotli across src/, by file. */
+export function scanLinks(root) {
+  const byFile = {};
+  for (const path of sources(root)) {
+    const list = linksToRotli(path, readFileSync(path, "utf8"));
+    if (list.length) byFile[relative(root, path)] = list;
+  }
+  return byFile;
+}
+
+/** Failures: a link to Rotli that `listed` (file → text → how it stays off a
+ * host's screen) doesn't name, one listed that is gone, and one unexplained. */
+export function rotliLinkFailures(found, listed = {}) {
+  const failures = [];
+  for (const [file, list] of Object.entries(found))
+    for (const { text, line } of list)
+      if (!(text in (listed[file] ?? {})))
+        failures.push(
+          `${file}:${line}: "${text}" points at Rotli; a host must never show it. Gate it (rotliLinks() or the host's own link) and list it under links in ${ALLOWLIST} with how`,
+        );
+  for (const [file, entries] of Object.entries(listed))
+    for (const [text, how] of Object.entries(entries)) {
+      if (!(found[file] ?? []).some((item) => item.text === text))
+        failures.push(`${ALLOWLIST}: the link "${text}" is no longer in ${file}; remove it`);
+      if (!how)
+        failures.push(`${ALLOWLIST}: the link "${text}" in ${file} doesn't say how it stays off a host`);
+    }
+  return failures;
+}
+
+/** The browser twin's synthetic notes are vault content, not the shell. */
+const DEMO_CONTENT = "src/services/demoCorpus.ts";
+
+/** Ungated system-wide shortcut text across src/, as failures. */
+export function shortcutFailures(root) {
+  const chords = systemChords(readFileSync(join(root, "src/keys/actions.ts"), "utf8"));
+  if (chords.length < 5) return [`src/keys/actions.ts: found only ${chords.length} system-wide chords`];
+  const failures = [];
+  for (const path of sources(root)) {
+    const rel = relative(root, path);
+    if (rel === DEMO_CONTENT) continue;
+    for (const { text, line } of ungatedShortcutText(path, readFileSync(path, "utf8"), chords))
+      failures.push(
+        `${rel}:${line}: "${text}" names a system-wide shortcut a build may not register; show it only where ${GATE} is true`,
       );
   }
   return failures;
@@ -255,11 +408,7 @@ export function scan(root) {
   const add = (path, list) => {
     if (list.length) byFile[relative(root, path)] = list;
   };
-  for (const path of walk(
-    join(root, "src"),
-    (p) => /\.tsx?$/.test(p) && !isTestSide(p) && !p.endsWith(".d.ts"),
-  ))
-    add(path, tsLiterals(path, readFileSync(path, "utf8")));
+  for (const path of sources(root)) add(path, tsLiterals(path, readFileSync(path, "utf8")));
   for (const path of walk(join(root, "src-tauri/src"), (p) => p.endsWith(".rs") && !/_tests?\.rs$/.test(p)))
     add(path, rustLiterals(readFileSync(path, "utf8")));
   const html = join(root, "index.html");
@@ -328,13 +477,18 @@ if (import.meta.main) {
     process.exit(0);
   }
   const allowlist = JSON.parse(readFileSync(join(root, ALLOWLIST), "utf8"));
-  const failures = [...productNameFailures(found, allowlist), ...moduleLoadFailures(root)];
+  const failures = [
+    ...productNameFailures(found, allowlist),
+    ...moduleLoadFailures(root),
+    ...rotliLinkFailures(scanLinks(root), allowlist.links),
+    ...shortcutFailures(root),
+  ];
   if (failures.length) {
     console.error(`check:product-name failed:\n${failures.map((f) => `  - ${f}`).join("\n")}`);
     process.exit(1);
   }
   const count = Object.values(allowlist.allowed).reduce((n, texts) => n + Object.keys(texts).length, 0);
   console.log(
-    `check:product-name ok — every other "Rotli" a person reads goes through the host words; ${count} listed as Rotli's own`,
+    `check:product-name ok — every other "Rotli" a person reads goes through the host words (${count} listed as Rotli's own), links to Rotli are listed and system-wide shortcut text is gated`,
   );
 }
