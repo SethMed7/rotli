@@ -10,6 +10,7 @@
 
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 
+import { SYSTEM_SHORTCUTS } from "../lib/appIdentity";
 import { SHOW_HOTKEYS } from "../lib/hotkeyHint";
 import { useNoteSearch, useSearchableNotes } from "../services/hooks";
 import { isBodyHit } from "../services/search";
@@ -126,7 +127,9 @@ export function NoteListSurface({
           <p className="be-sub">
             {notes.length === 0
               ? SHOW_HOTKEYS
-                ? "Press ⌘T, or your Quick capture shortcut (⌥C), to start one."
+                ? SYSTEM_SHORTCUTS
+                  ? "Press ⌘T, or your Quick capture shortcut (⌥C), to start one."
+                  : "Press ⌘T to start one."
                 : "Use the + in the tab strip to start one."
               : "Try a different search."}
           </p>

@@ -3,7 +3,7 @@
 // size ceiling.
 
 import { guideOs } from "../ai/connectorGuides";
-import { productName } from "../host/registry";
+import { productName, rotliLinks } from "../host/registry";
 import { feedbackUrl } from "../lib/feedback";
 import { appVersion, openUrl } from "../lib/tauri";
 import { latestHighlights, whatsNewSource } from "../lib/whatsNew";
@@ -14,16 +14,20 @@ import { registerAction } from "./registry";
 declare const __APP_VERSION__: string;
 
 export function registerAppLinkActions(): void {
-  // the same prefilled issue as Settings → About Rotli (version + OS only)
-  registerAction({
-    id: "app.feedback",
-    title: "Send feedback",
-    defaultChord: null,
-    run: () =>
-      void appVersion()
-        .catch(() => null)
-        .then((version) => openUrl(feedbackUrl(version, guideOs(navigator.platform || navigator.userAgent)))),
-  });
+  // the same prefilled issue as Settings → About Rotli (version + OS only);
+  // it lands on Rotli's repository, so a host has no such action
+  if (rotliLinks())
+    registerAction({
+      id: "app.feedback",
+      title: "Send feedback",
+      defaultChord: null,
+      run: () =>
+        void appVersion()
+          .catch(() => null)
+          .then((version) =>
+            openUrl(feedbackUrl(version, guideOs(navigator.platform || navigator.userAgent))),
+          ),
+    });
   // the newest release's highlights again (the card shows once on its own);
   // a host that brings no What's new has neither action (lib/whatsNew.ts)
   const source = whatsNewSource(typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.0.0");

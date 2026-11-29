@@ -8,6 +8,8 @@
 
 import { defineConfig, devices } from "@playwright/test";
 
+import { HOST_ID_PORT, HOST_ID_URL } from "./e2e/support";
+
 // ROTLI_E2E_PORT lets a second checkout (a git worktree) run the lane beside
 // a dev server already on 1420 — Playwright would otherwise reuse that
 // server and prove the OTHER checkout's code.
@@ -43,11 +45,27 @@ export default defineConfig({
   // `vite` (via `bun run dev`) — the same browser twin every other regression
   // layer targets. `strictPort` in vite.config.ts fails fast if 1420 is busy
   // rather than silently drifting to another port Playwright wouldn't find.
-  webServer: {
-    command: `bun run dev -- --port ${PORT} --strictPort`,
-    url: baseURL,
-    // An occupied port may belong to another checkout. Always prove this tree.
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: `bun run dev -- --port ${PORT} --strictPort`,
+      url: baseURL,
+      // An occupied port may belong to another checkout. Always prove this tree.
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    // The same twin built as another app (host-shortcuts-links.spec.ts): what a
+    // build shows about shared state follows its bundle ID, which only a build
+    // sets. Its own Vite cache, so the two servers never rewrite each other's.
+    {
+      command: `bun run dev -- --port ${HOST_ID_PORT} --strictPort`,
+      url: HOST_ID_URL,
+      // Playwright adds these to the environment it was run with
+      env: {
+        ROTLI_APP_IDENTIFIER: "com.example.host",
+        ROTLI_VITE_CACHE_DIR: "node_modules/.vite-host-identity",
+      },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
 });

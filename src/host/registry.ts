@@ -10,7 +10,7 @@
 import type { ComponentType, ReactNode } from "react";
 
 import { THEME_FAMILIES, type ThemeFamily } from "../state/themeChoices";
-import { type HostContent, validateHostContent } from "./hostContent";
+import { type HostContent, frozenThanksCard, validateHostContent } from "./hostContent";
 
 /** A Settings row's glyph, the same shape as Rotli's own (components/glyphs). */
 export type HostGlyph = (props: { size?: number }) => ReactNode;
@@ -211,11 +211,14 @@ export function createHostRegistry(): HostRegistry {
         throw new Error("A host's product mark is a component that takes a size");
       if (next.mascot !== undefined && next.mascot !== "quokka" && next.mascot !== "none")
         throw new Error('A host\'s mascot is "quokka" or "none"');
-      validateHostContent(next, (text) =>
+      // copied before it is checked, so the checked card is the kept one
+      const kept =
+        next.thanksCard === undefined ? next : { ...next, thanksCard: frozenThanksCard(next.thanksCard) };
+      validateHostContent(kept, (text) =>
         text.replaceAll(DEFAULT_PRODUCT_NAME, next.words?.productName ?? DEFAULT_PRODUCT_NAME),
       );
       host = Object.freeze({
-        ...next,
+        ...kept,
         settingsPanes: Object.freeze([...(next.settingsPanes ?? [])]),
         paneBlocks: Object.freeze([...blocks]),
       });
@@ -308,22 +311,11 @@ export function productMark(host: AppHost | null = appHost()): HostGlyph | null 
   return host?.productMark ?? null;
 }
 
-/** What a host build says about system-wide shortcuts, which it never takes:
- * the note in General and the hint on a Keybindings row. With no name given,
- * Rotli's words. A named host says it takes none, because "they stay with
- * <name>" would say the opposite. */
-export function noShortcutsWords(host: AppHost | null = appHost()): { note: string; row: string } {
-  const name = host?.words?.productName;
-  const keeps = "Either way the menu-bar icon stays.";
-  return name === undefined
-    ? {
-        note: `${keeps} System-wide shortcuts stay with Rotli, so open this app from its menu-bar icon.`,
-        row: "system-wide shortcuts stay with Rotli",
-      }
-    : {
-        note: `${keeps} ${name} takes no system-wide shortcuts, so open it from its menu-bar icon.`,
-        row: `${name} takes no system-wide shortcuts`,
-      };
+/** Whether links to Rotli's own project show: its repository, its site, its
+ * feedback issues and its share lines. Standalone only: a host is another
+ * app, and sends nobody to Rotli's pages in its own name. */
+export function rotliLinks(host: AppHost | null = appHost()): boolean {
+  return host === null;
 }
 
 /** The About pane's row and heading. */

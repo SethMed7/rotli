@@ -11,7 +11,11 @@ description: Write, fix, or diagnose a Playwright spec for Rotli — the Mac-twi
 
 - **The browser twin** (`e2e/*.spec.ts`, `bun run test:e2e`): the app on
   the Vite dev server with the in-memory demo vault. Set `ROTLI_E2E_PORT` in
-  a second checkout so two runs never share a server.
+  a second checkout so two runs never share a server. A second twin, built as
+  `com.example.host`, runs beside it on that port plus 3
+  (`ROTLI_E2E_HOST_PORT`; `HOST_ID_URL` in `e2e/support.ts`). A synthetic
+  host swaps the page's entry with `rewriteAppEntry`, never its own string
+  match: Vite stamps the entry (`main.tsx?t=…`) once a source file has changed.
 - **Rotli Web** (`e2e/web/*.spec.ts`, `bun run test:e2e:web`): the real
   web build under `/app/` on port 1435 by default (`ROTLI_WEB_E2E_PORT` changes
   it), with a vault in the browser's private

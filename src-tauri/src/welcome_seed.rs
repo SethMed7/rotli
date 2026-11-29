@@ -18,7 +18,7 @@ use std::sync::LazyLock;
 
 use crate::app_identity::{app_name_in, host_words, HostWords, STANDALONE_APP_NAME};
 use crate::memex::WELCOME_PRESET_FILE;
-use crate::welcome_lessons::{rotli_catalog, DIR};
+use crate::welcome_lessons::{rotli_catalog, without_system_shortcuts, DIR};
 
 /// One note a host seeds into a new vault's Welcome folder: its file name
 /// there and its whole Markdown body, `# Title` first and no frontmatter.
@@ -102,16 +102,28 @@ fn file_for(title: &str) -> String {
     format!("{}.md", if safe.is_empty() { "Welcome" } else { safe })
 }
 
-/// The set these words seed.
+/// The set these words seed in this build, whose bundle ID says whether it
+/// registers system-wide shortcuts at all.
 pub(crate) fn seed_for(words: &HostWords) -> SeedSet {
+    seed_in_build(words, crate::app_identity::owns_shared_state())
+}
+
+/// The set these words seed where system-wide shortcuts are, or aren't,
+/// registered: without them Rotli's text teaches none. A host's own text is
+/// never reworded.
+pub(crate) fn seed_in_build(words: &HostWords, system_shortcuts: bool) -> SeedSet {
     let catalog = rotli_catalog();
     let name = app_name_in(words);
     let own = words.welcome_note.is_none() && words.welcome_lessons.is_none() && name == STANDALONE_APP_NAME;
-    let rotlis = |id: &str, filename: &str, body: &str| Seeded {
-        id: id.into(),
-        filename: in_words(filename, name),
-        body: in_words(body, name),
-        rotlis: own,
+    let rotlis = |id: &str, filename: &str, body: &str| {
+        let said = if system_shortcuts { body.to_owned() } else { without_system_shortcuts(id, body) };
+        Seeded {
+            id: id.into(),
+            filename: in_words(filename, name),
+            // reworded, it is no longer Rotli's byte for byte
+            rotlis: own && said == body,
+            body: in_words(&said, name),
+        }
     };
     let (id, filename, body) = catalog[0];
     let welcome = match &words.welcome_note {

@@ -49,6 +49,12 @@ export function ownsSharedStateFor(identifier: string): boolean {
 
 export const OWNS_SHARED_STATE = ownsSharedStateFor(APP_IDENTIFIER);
 
+/** Whether this build registers system-wide shortcuts at all: Rust takes
+ * Rotli's chords only where the build owns shared state (src-tauri/src/lib.rs).
+ * Every line that names one asks this, never whether a host registered
+ * (check:product-name holds chord text to it). */
+export const SYSTEM_SHORTCUTS = ownsSharedStateFor(APP_IDENTIFIER);
+
 /** Shown instead of the app when the front end and the running app disagree
  * on which app this is. */
 export const IDENTITY_MISMATCH =

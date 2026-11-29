@@ -8,6 +8,7 @@
 import { resolveChord, useBindingsStore } from "../keys/bindings";
 import { formatChord } from "../keys/chords";
 import { dispatch, getAction } from "../keys/registry";
+import { SYSTEM_SHORTCUTS } from "../lib/appIdentity";
 import { SHOW_HOTKEYS } from "../lib/hotkeyHint";
 import { PlusGlyph } from "./glyphs";
 
@@ -22,7 +23,7 @@ export function EmptyState() {
     <div className="list-empty empty-stage">
       <div className="et">Your island is ready</div>
       <div className="es">
-        {SHOW_HOTKEYS ? (
+        {SHOW_HOTKEYS && SYSTEM_SHORTCUTS ? (
           <>
             Press <kbd>{formatChord(captureChord ?? "Alt+C")}</kbd> anywhere on your Mac and the first thought
             lands here — as a plain file, on this Mac, yours.

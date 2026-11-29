@@ -3,8 +3,9 @@
 // The words and URLs are lib/thanksBanner.ts; nothing here adds anything
 // personal to a link or a share.
 
+import { productName } from "../host/registry";
 import { isTauri, openUrl, shareText } from "../lib/tauri";
-import { SHARE_MESSAGE, type ShareOutcome, SITE_URL } from "../lib/thanksBanner";
+import type { ShareOutcome, ThanksShare } from "../lib/thanksBanner";
 
 export function openLink(url: string): Promise<void> {
   return openUrl(url);
@@ -20,27 +21,28 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** Share Rotli from a click on `button`. The Mac app opens the macOS share
- * sheet beside it (Messages, Mail, AirDrop, Notes…); Rotli Web uses the
- * browser's own share sheet where there is one. Anywhere a sheet can't open,
- * the line and link go on the clipboard instead, and the outcome says so. */
-export async function shareRotli(button: HTMLElement): Promise<ShareOutcome> {
+/** Share the card's line and link from a click on `button`. The Mac app opens
+ * the macOS share sheet beside it (Messages, Mail, AirDrop, Notes…); Rotli Web
+ * uses the browser's own share sheet where there is one. Anywhere a sheet can't
+ * open, the line and link go on the clipboard instead, and the outcome says so. */
+export async function shareThanks(button: HTMLElement, share: ThanksShare): Promise<ShareOutcome> {
+  const { message, url } = share;
   if (isTauri()) {
     const box = button.getBoundingClientRect();
     try {
-      await shareText(SHARE_MESSAGE, SITE_URL, { x: box.x, y: box.y, width: box.width, height: box.height });
+      await shareText(message, url, { x: box.x, y: box.y, width: box.width, height: box.height });
       return "sheet";
     } catch {
       // fall through to the clipboard
     }
   } else if (typeof navigator.share === "function") {
     try {
-      await navigator.share({ title: "Rotli", text: SHARE_MESSAGE, url: SITE_URL });
+      await navigator.share({ title: productName(), text: message, url });
       return "sheet";
     } catch (error) {
       // the person closed the sheet: nothing to say
       if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
     }
   }
-  return (await copyText(`${SHARE_MESSAGE} ${SITE_URL}`)) ? "copied" : "failed";
+  return (await copyText(`${message} ${url}`)) ? "copied" : "failed";
 }

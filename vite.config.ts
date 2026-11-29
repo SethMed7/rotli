@@ -68,6 +68,9 @@ export default defineConfig(({ command }) => {
   if (channel !== "dev" && channel !== "stable") throw new Error("Invalid ROTLI_BUILD_CHANNEL");
   const voiceInBuild = launchFeatures(channel === "dev", platform).voice;
   return {
+    // a second dev server beside the first, built as another app, keeps its own
+    // pre-bundle cache (playwright.config.ts)
+    ...(process.env.ROTLI_VITE_CACHE_DIR ? { cacheDir: process.env.ROTLI_VITE_CACHE_DIR } : {}),
     base,
     plugins: [
       react(),

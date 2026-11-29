@@ -5,7 +5,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import type { SyntheticHost } from "./host-panes.fixture";
-import { gotoApp } from "./support";
+import { gotoApp, rewriteAppEntry } from "./support";
 
 type Driven = Window & { syntheticHost: SyntheticHost };
 
@@ -28,9 +28,9 @@ const askedFor = (page: Page) =>
 async function openSettings(page: Page) {
   await page.route("**/", async (route) => {
     const response = await route.fetch();
-    const body = (await response.text()).replace(
-      '<script type="module" src="/src/main.tsx">',
-      '<script type="module" src="/e2e/host-panes.fixture.ts"></script>$&',
+    const body = rewriteAppEntry(
+      await response.text(),
+      (entry) => `<script type="module" src="/e2e/host-panes.fixture.ts"></script>${entry}`,
     );
     await route.fulfill({ response, body });
   });

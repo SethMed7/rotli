@@ -12,7 +12,6 @@ import {
   mascotShown,
   plainFirstRun,
   productName,
-  setupOrder,
   setupStepWords,
   setupThemeChoice,
 } from "../../host/registry";
@@ -21,13 +20,14 @@ import { resolveChord, useBindingsStore } from "../../keys/bindings";
 import { chordFromEvent, formatChord, toAccelerator } from "../../keys/chords";
 import { allActions, conflictFor, getAction, rebind, setDispatchSuspended } from "../../keys/registry";
 import { DEFAULT_AMBIENT } from "../../lib/ambient";
+import { SYSTEM_SHORTCUTS } from "../../lib/appIdentity";
 import { setDockVisible, setGlobalShortcut } from "../../lib/tauri";
 import { useAmbient } from "../../state/ambient";
 import { defaultAppearance } from "../../state/appearanceDefaults";
 import { firstRunWindow, isFirstRun } from "../../state/onboarding";
 import { flushSettingsNow } from "../../state/persist";
 import { startSetupDetection } from "../../state/setupDetection";
-import { stepAfter } from "../../state/setupSequence";
+import { shownSetupOrder, stepAfter } from "../../state/setupSequence";
 import { THEME_FAMILY_PRESENTATIONS, type ThemeFamily, type ThemeSetting, useUiStore } from "../../state/ui";
 import { Character } from "../character";
 import { AccentRow } from "../settingsSurface";
@@ -286,8 +286,8 @@ function ShortcutsScreen({ before, after }: { before: ReactNode; after: ReactNod
     <>
       <h1 id="setup-title">Three shortcuts, yours to change.</h1>
       <p className="setup-lede">
-        They work from any app. Keep these, or click one and press the keys you’d rather use. You can change
-        them anytime in Settings → Keybindings.
+        {SYSTEM_SHORTCUTS &&
+          "They work from any app. Keep these, or click one and press the keys you’d rather use. You can change them anytime in Settings → Keybindings."}
       </p>
       {before}
       <div className="setup-shortcuts">
@@ -322,7 +322,7 @@ function skipToDefaults(): void {
 
 export function Onboarding({
   step,
-  order = setupOrder(),
+  order = shownSetupOrder(),
   onDone,
   onBack,
   onSkip,

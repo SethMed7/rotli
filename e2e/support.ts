@@ -7,6 +7,14 @@
 
 import type { Locator, Page } from "@playwright/test";
 
+const E2E_PORT = Number(process.env.ROTLI_E2E_PORT) || 1420;
+
+/** The second dev server: the same twin built as another app
+ * (`ROTLI_APP_IDENTIFIER`, as a host build is), so it holds no shared state
+ * and registers no system-wide shortcut. playwright.config.ts starts it. */
+export const HOST_ID_PORT = Number(process.env.ROTLI_E2E_HOST_PORT) || E2E_PORT + 3;
+export const HOST_ID_URL = `http://localhost:${HOST_ID_PORT}`;
+
 const guarded = new WeakSet<Page>();
 
 /** Fail the running test on any uncaught error in the page — an exception or
@@ -32,6 +40,48 @@ export async function gotoApp(page: Page): Promise<void> {
   // both twins with one spec.
   await page.goto(process.env.ROTLI_E2E_APP_PATH ?? "/");
   await page.locator(".tabstrip").first().waitFor();
+}
+
+/** The app's entry in the served page. Once a source file has changed under a
+ * running dev server, Vite serves it as `main.tsx?t=<stamp>` for the rest of
+ * that server's life, so the stamp is optional here. */
+const APP_ENTRY_TAG = /<script type="module" src="\/src\/main\.tsx(?:\?t=\d+)?">/;
+
+/** The served page with its entry tag rewritten, as every synthetic host's
+ * spec does it. It throws when there is no entry: a swap that matched nothing
+ * would load standalone Rotli and test that in silence. */
+export function rewriteAppEntry(html: string, rewrite: (entryTag: string) => string): string {
+  if (!APP_ENTRY_TAG.test(html))
+    throw new Error(
+      `no app entry to swap: ${html.match(/<script[^>]*main\.tsx[^>]*>/)?.[0] ?? "no main.tsx"}`,
+    );
+  return html.replace(APP_ENTRY_TAG, rewrite);
+}
+
+/** Open `path` as the synthetic "Example Host" (host-identity.fixture.ts is
+ * the page's entry, as a host build's own entry is). */
+export async function gotoExampleHost(page: Page, path = "/"): Promise<void> {
+  failOnPageErrors(page);
+  let swapped = false;
+  await page.route(/\/(\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    const body = rewriteAppEntry(
+      await response.text(),
+      () => '<script type="module" src="/e2e/host-identity.fixture.ts">',
+    );
+    swapped = true;
+    await route.fulfill({ response, body });
+  });
+  await page.goto(path);
+  if (!swapped) throw new Error(`the host's entry was never swapped in: no route saw ${page.url()}`);
+  // A host's entry imports Rotli's Settings, chat and first-run modules before
+  // the app, so a cold dev server on a small runner can take longer than an
+  // assertion's 5 s to show anything. Wait for the app itself, as gotoApp
+  // does, before asserting on it.
+  await page
+    .locator(path.includes("onboarding") ? ".setup-shell" : ".tabstrip")
+    .first()
+    .waitFor();
 }
 
 /** Set Appearance → Theme button to All 16 through the real control, so a

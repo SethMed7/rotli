@@ -3,7 +3,7 @@
 // adapter owner), so this pane stays presentation only. A host build may
 // replace or drop Rotli's wording and links (host/registry.ts); the version
 // row and the third-party credits stay.
-import { aboutBody, hostVersion, productName } from "../../host/registry";
+import { aboutBody, hostVersion, productName, rotliLinks } from "../../host/registry";
 import { ExternalLinkGlyph } from "../glyphs";
 
 export const ROTLI_WEBSITE_URL = "https://sethmedina.com";
@@ -80,7 +80,8 @@ export function AboutPane({
           </span>
         ))}
       </p>
-      {rotli && (
+      {/* a new issue lands on Rotli's repository, so no host offers it */}
+      {rotli && rotliLinks() && (
         <>
           <a
             className="ghostbtn about-link"

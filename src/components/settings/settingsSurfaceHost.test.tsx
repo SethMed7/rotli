@@ -65,11 +65,15 @@ await mock.module("../../host/registry", () => ({
   connectionsLead: (given: AppHost | null = active) => registry.connectionsLead(given),
   notesSectionTag: (given: AppHost | null = active) => registry.notesSectionTag(given),
   dockRow: (given: AppHost | null = active) => registry.dockRow(given),
-  noShortcutsWords: (given: AppHost | null = active) => registry.noShortcutsWords(given),
+  rotliLinks: (given: AppHost | null = active) => registry.rotliLinks(given),
   aboutBody: (given: AppHost | null = active) => registry.aboutBody(given),
 }));
 // a host build never has Rotli's bundle ID
-await mock.module("../../lib/appIdentity", () => ({ ...identity, OWNS_SHARED_STATE: false }));
+await mock.module("../../lib/appIdentity", () => ({
+  ...identity,
+  OWNS_SHARED_STATE: false,
+  SYSTEM_SHORTCUTS: false,
+}));
 await mock.module("../../lib/tauri", () => ({ ...tauri, isTauri: () => native }));
 // SSR runs no effects, so the surface starts on the pane under test
 await mock.module("react", () => ({
@@ -406,11 +410,7 @@ test("under a host named Synthetic, no swept Settings sentence says Rotli", () =
     const html = everyPane();
     expect(meaningThisApp("Synthetic").filter((sentence) => !html.includes(sentence))).toEqual([]);
     expect(meaningThisApp("Rotli").filter((sentence) => html.includes(sentence))).toEqual([]);
-    // a host takes no system-wide chord: General and Keybindings both say so by name
-    expect(html).toContain("Synthetic takes no system-wide shortcuts, so open it from its menu-bar icon.");
-    expect(html).toContain('<span class="hkconflict">Synthetic takes no system-wide shortcuts</span>');
     expect(html).toContain('aria-label="Rebind Hide Synthetic');
-    expect(html).toContain('<span class="hklabel">Open or hide Synthetic</span>');
     const left = ABOUT_ROTLI_ITSELF.reduce((rest, sentence) => rest.replaceAll(sentence, ""), html);
     expect(left.match(/.{0,60}Rotli.{0,60}/g)).toBeNull();
   } finally {
@@ -419,25 +419,34 @@ test("under a host named Synthetic, no swept Settings sentence says Rotli", () =
   }
 });
 
-test("a host that gave no name keeps Rotli's own words about system-wide shortcuts", () => {
-  const words = host.words;
-  host.words = {};
+test("a build with no system-wide shortcuts has no line and no Keybindings row that promises one", () => {
   host.notes = true;
   registerDefaultActions();
   try {
-    selectedPane = "general";
-    const general = render();
+    const html = everyPane();
+    expect(
+      html.match(/.{0,60}(?:⌥(?:Space|[CQAF](?![A-Za-z]))|system-wide|from anywhere).{0,60}/g),
+    ).toBeNull();
     selectedPane = "hotkeys";
     const keybindings = render();
-    expect(general).toContain(
-      "Either way the menu-bar icon stays. System-wide shortcuts stay with Rotli, so open this app from its menu-bar icon.",
-    );
-    expect(keybindings).toContain('<span class="hkconflict">system-wide shortcuts stay with Rotli</span>');
-    expect(general + keybindings).not.toContain("takes no system-wide shortcuts");
+    for (const title of ["Open or hide Synthetic App", "Quick capture", "Quick note", "Summon search"])
+      expect(keybindings).not.toContain(`<span class="hklabel">${title}</span>`);
+    // the rest of the table is as it was
+    expect(keybindings).toContain('<span class="hklabel">Hide Synthetic App</span>');
+    // the sentences that stay say the same thing without the chord
+    expect(html).toContain("quick captures");
+    expect(html).toContain("Your chats and their folders.");
+    expect(html).toContain("A floating note — open any note in it");
   } finally {
-    host.words = words!;
     host.notes = false;
   }
+});
+
+test("under any host, About offers no feedback issue on Rotli's repository", () => {
+  const html = renderWith({}, "about");
+  expect(html).not.toContain("github.com/SethMed7");
+  expect(html).not.toContain("Send feedback");
+  expect(html).not.toContain("The issue starts with your");
 });
 
 test("standalone Rotli's Settings sentences are unchanged", () => {

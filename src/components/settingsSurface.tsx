@@ -52,7 +52,6 @@ import {
   appHost,
   dockRow,
   mascotShown,
-  noShortcutsWords,
   notesOn,
   plainPaneHeads,
   productName,
@@ -70,7 +69,7 @@ import {
   rebind,
   setDispatchSuspended,
 } from "../keys/registry";
-import { OWNS_SHARED_STATE } from "../lib/appIdentity";
+import { OWNS_SHARED_STATE, SYSTEM_SHORTCUTS } from "../lib/appIdentity";
 import { LAUNCH_FEATURES, PLATFORM } from "../lib/featurePolicy";
 import { feedbackUrl } from "../lib/feedback";
 import { SHOW_HOTKEYS, hotkeyHint } from "../lib/hotkeyHint";
@@ -267,7 +266,8 @@ function HotkeysPane() {
         (chord !== null && formatChord(chord).toLowerCase().includes(q))
       );
     };
-    const actions = allActions();
+    // a system-wide action has no row where the build registers no such chord
+    const actions = allActions().filter((a) => SYSTEM_SHORTCUTS || !a.global);
     return {
       grouped: HK_SECTIONS.map((section) => ({
         ...section,
@@ -282,23 +282,6 @@ function HotkeysPane() {
   const row = (action: KeyAction) => {
     const recording = recordingId === action.id;
     const chord = chordOf(action);
-    if (action.global && !OWNS_SHARED_STATE) {
-      // a host build takes no OS-wide chord: Rotli, running beside it, holds them
-      return (
-        <div className="hkrow" key={action.id}>
-          <span className="hklabel">{action.title}</span>
-          <span className="hkconflict">{noShortcutsWords().row}</span>
-          <button
-            type="button"
-            className="hkchord"
-            disabled
-            aria-label={`${action.title} — not available here`}
-          >
-            <span className="hkunset">—</span>
-          </button>
-        </div>
-      );
-    }
     return (
       <div className="hkrow" key={action.id}>
         <span className="hklabel">{action.title}</span>
@@ -502,14 +485,12 @@ function GeneralPane() {
               />
             )}
           </div>
-          {OWNS_SHARED_STATE ? (
+          {SYSTEM_SHORTCUTS && (
             <p className="setnote">
               Either way the menu-bar icon stays, {chordLabel(bindingOverrides, "app.toggleWindow")} opens the
               app, and {chordLabel(bindingOverrides, "capture.summon")} is the one-breath capture — all
               rebindable in Keybindings.
             </p>
-          ) : (
-            <p className="setnote">{noShortcutsWords().note}</p>
           )}
         </>
       )}
@@ -673,10 +654,11 @@ function GeneralPane() {
         <>
           <h4 className="sethead">Quick note</h4>
           <p className="lead">
-            A floating note you summon with {chordLabel(bindingOverrides, "quick.summon")} — open any note in
-            it, star up to five for quick access, cycle those with ⌘] and ⌘[, and ⌘P searches every note to
-            swap one in. A note you create here is a full note filed into Main, never a capture. It always
-            reopens where you left off and closes when you click away.
+            A floating note
+            {SYSTEM_SHORTCUTS && ` you summon with ${chordLabel(bindingOverrides, "quick.summon")}`} — open
+            any note in it, star up to five for quick access, cycle those with ⌘] and ⌘[, and ⌘P searches
+            every note to swap one in. A note you create here is a full note filed into Main, never a capture.
+            It always reopens where you left off and closes when you click away.
           </p>
           <label className="setselect-row">
             <span>Destination vault</span>
@@ -2789,9 +2771,9 @@ function SecurityPane() {
       <PaneHead title="Security" char="local" motif="security" />
       <p className="lead">
         A <b>secure note</b>
-        {` is one ${productName()} treats as private from AI. Some notes become secure on their own — quick captures (`}
-        <b>⌥C</b>
-        {`) are secure at birth, and a note that looks like it holds a secret (an API key, a card number) is flagged when ${productName()} reads it. You can also mark any note secure yourself from its metadata panel or the note menu.`}
+        {` is one ${productName()} treats as private from AI. Some notes become secure on their own — quick captures${SYSTEM_SHORTCUTS ? " (" : ""}`}
+        {SYSTEM_SHORTCUTS && <b>⌥C</b>}
+        {`${SYSTEM_SHORTCUTS ? ")" : ""} are secure at birth, and a note that looks like it holds a secret (an API key, a card number) is flagged when ${productName()} reads it. You can also mark any note secure yourself from its metadata panel or the note menu.`}
       </p>
       <span className="setsubhead">What secure means</span>
       <p className="setnote">

@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { plainFirstRun, productName, setupOrder, setupStepWords } from "../../host/registry";
+import { plainFirstRun, productName, setupStepWords } from "../../host/registry";
 import {
   corpusInspectFolder,
   corpusStatus,
@@ -20,7 +20,7 @@ import { chooseFolder, initMemexAsCorpus, pickVaultFolder } from "../../memex/se
 import { activateCreatedVault, refreshActiveVault } from "../../state/activeVault";
 import { openRequestGate } from "../../state/openRequestGate";
 import { flushSettingsNow } from "../../state/persist";
-import { stepAfter } from "../../state/setupSequence";
+import { shownSetupOrder, stepAfter } from "../../state/setupSequence";
 import { useUiStore } from "../../state/ui";
 import { Character } from "../character";
 import { StepBlocks, stepBlocks, useStepReady } from "./hostSetup";
@@ -161,7 +161,7 @@ export function VaultActivation({
 }) {
   const plain = plainFirstRun();
   const rows = onboarding && plain && onPicked !== undefined;
-  const order = setupOrder();
+  const order = shownSetupOrder();
   const words = onboarding ? setupStepWords("vault") : {};
   const blocks = useMemo(() => (onboarding ? stepBlocks("vault") : { before: [], after: [] }), [onboarding]);
   const ready = useStepReady(useMemo(() => [...blocks.before, ...blocks.after], [blocks]));
