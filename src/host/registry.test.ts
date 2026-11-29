@@ -273,6 +273,11 @@ test("a thank-you card a host can't show or share is refused at registration", (
     { repoUrl: "https://example.com/sample" },
     { repoUrl: "http://github.com/example/sample" },
     { repoUrl: "https://github.com/" },
+    // another host wearing GitHub's name
+    { repoUrl: "https://github.com.evil.com/sample" },
+    { repoUrl: "https://github.com@evil.com/sample" },
+    { repoUrl: "https://evil.com@github.com/sample" },
+    { repoUrl: "https://github.com:8443/sample" },
     { body: 3 },
     { share: { text: "", url: share.url } },
     { share: { text: "x".repeat(281), url: share.url } },
@@ -284,4 +289,17 @@ test("a thank-you card a host can't show or share is refused at registration", (
     expect(() => createHostRegistry().register({ thanksCard } as unknown as AppHost)).toThrow(
       "thank-you card",
     );
+});
+
+test("a checked thank-you card can't be changed afterwards, from outside or through the registry", () => {
+  const share = { text: "I’m trying Sample App.", url: "https://example.com/app" };
+  const given = { body: "A sample.", repoUrl: "https://github.com/example/sample", share };
+  const asGiven = structuredClone(given);
+  const registry = createHostRegistry();
+  registry.register({ thanksCard: given });
+  given.repoUrl = "https://evil.example/repo";
+  share.url = "https://evil.example/share";
+  const kept = registry.read()!.thanksCard;
+  expect(kept).toEqual(asGiven);
+  expect([Object.isFrozen(kept), kept && Object.isFrozen(kept.share)]).toEqual([true, true]);
 });

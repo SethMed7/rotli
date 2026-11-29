@@ -1,7 +1,13 @@
 import { expect, test } from "bun:test";
 
 import catalog from "../assets/welcome.json" with { type: "json" };
-import { WELCOME_CATALOG, WELCOME_LESSONS, WELCOME_NOTE, welcomeCatalogForPlatform } from "./welcomeLessons";
+import {
+  WELCOME_CATALOG,
+  WELCOME_LESSONS,
+  WELCOME_NOTE,
+  welcomeCatalogForPlatform,
+  withoutSystemShortcuts,
+} from "./welcomeLessons";
 
 test("the catalog is the root welcome note plus three uniquely titled lessons that read as plain notes", () => {
   expect(WELCOME_NOTE.filename).toBe("Welcome to Rotli.md");
@@ -89,4 +95,9 @@ test("a build with no system-wide shortcuts seeds Rotli's welcome note without o
   // a host's own words are its own
   const own = { welcome: { note: "# Begin\n\nPress ⌥J.\n" } };
   expect(welcomeCatalog(own, false)[0]!.body).toContain("Press ⌥J.");
+});
+
+test("a shortcut rewording whose line is gone fails loudly, so the chord can't slip back", () => {
+  const drifted = { ...WELCOME_NOTE, body: WELCOME_NOTE.body.replace("to open Chat", "to open the chat") };
+  expect(() => withoutSystemShortcuts([drifted])).toThrow("stale");
 });

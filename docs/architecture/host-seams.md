@@ -1284,8 +1284,9 @@ neither names the app. `check:product-name` holds two more (2026-11-28):
   card's buttons.
 - **System-wide shortcut text is gated.** The chords are read from the
   `global: true` actions in `src/keys/actions.ts`. A string or JSX text that
-  names one (or "⌥ Quick", or "system-wide shortcut") must sit on the true
-  side of a `SYSTEM_SHORTCUTS` condition. The browser twin's demo notes are
+  names one (or "⌥ Quick"), or promises one without naming it ("system-wide
+  shortcut", "from any app", "from anywhere", "anywhere on your Mac", "you
+  summon with"), must sit on the true side of a `SYSTEM_SHORTCUTS` condition. The browser twin's demo notes are
   vault content and are left out. A chord formatted at run time isn't text the
   check can read; the e2e scan covers the screens it visits.
 
@@ -1364,7 +1365,8 @@ registerHost({
   host's link.
 - **`false`** turns the card off. Setup then ends as "Start now" does: the
   welcome note is open, and the note at Settings shows.
-- A card that breaks these rules throws at registration.
+- A card that breaks these rules throws at registration. The registry keeps
+  its own frozen copy, so changing the object afterwards changes nothing.
 - The scenic banner has no site line under a host. A plain first run's banner
   is words alone, as before.
 
@@ -1649,10 +1651,16 @@ This list says only what was run.
     on every step failed on that before `shownSetupOrder` fixed it.
   - **Both identities.** `bun run verify` passed. Clippy and `cargo test`
     also passed under `ROTLI_APP_IDENTIFIER=com.example.host` with its own
-    target directory (1,298 passed, 6 ignored). The first such run failed
+    target directory (1,299 passed, 6 ignored, after the review fixes). The first such run failed
     three corpus tests: an extra change had put the welcome note, with its
     checkboxes, into plain folders that use Rotli's own words. It was
     reverted.
+  - **After review.** Three new tests failed first: a checked card changed
+    afterwards through the host's own object, a drifted shortcut rewording
+    that did nothing on the page, and the guard passing "from any app" with no
+    chord in it. The Rust twin of the second "did not panic". The look-alike
+    GitHub addresses were already refused; their tests keep it so. The
+    standalone shots were retaken after these changes, with the same result.
   - **The synthetic hosts' entry swap.** One `verify` run failed 20 browser
     tests that swap a synthetic host in as the page's entry: each loaded
     standalone Rotli. Once a source file changes under a running dev server,

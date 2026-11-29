@@ -20,15 +20,27 @@ interface WelcomeEntry {
  * memory. */
 export function welcomeCatalogForPlatform(platform: Platform): readonly WelcomeEntry[] {
   if (platform === "desktop") return catalog;
-  return catalog.map((entry) => ({
+  return catalog.map((entry: WelcomeEntry) => ({
     ...entry,
-    body: (entry.webReplacements ?? []).reduce((body, replacement) => {
-      if (!body.includes(replacement.desktop)) {
-        throw new Error(`Welcome web wording is stale for ${entry.id}: ${replacement.desktop}`);
-      }
-      return body.replace(replacement.desktop, replacement.web);
-    }, entry.body),
+    body: reworded(
+      entry,
+      (entry.webReplacements ?? []).map(({ desktop, web }) => [desktop, web] as const),
+      "web",
+    ),
   }));
+}
+
+/** `entry`'s body with each line swapped for its other wording. A line that is
+ * gone throws: the swap would otherwise do nothing and the old wording ship. */
+function reworded(
+  entry: WelcomeEntry,
+  swaps: readonly (readonly [from: string, to: string])[],
+  wording: string,
+): string {
+  return swaps.reduce((body, [from, to]) => {
+    if (!body.includes(from)) throw new Error(`Welcome ${wording} wording is stale for ${entry.id}: ${from}`);
+    return body.replace(from, to);
+  }, entry.body);
 }
 
 export const WELCOME_CATALOG: readonly WelcomeEntry[] = welcomeCatalogForPlatform(PLATFORM);
@@ -39,12 +51,13 @@ export { titleOf } from "../host/hostContent";
 
 /** Rotli's catalog as a build with no system-wide shortcuts seeds it: no line
  * teaches a chord nothing answers (`welcome_lessons.rs` is the Rust twin). */
-function withoutSystemShortcuts(catalogForBuild: readonly WelcomeEntry[]): readonly WelcomeEntry[] {
+export function withoutSystemShortcuts(catalogForBuild: readonly WelcomeEntry[]): readonly WelcomeEntry[] {
   return catalogForBuild.map((entry) => ({
     ...entry,
-    body: (entry.noSystemShortcutReplacements ?? []).reduce(
-      (body, replacement) => body.replace(replacement.desktop, replacement.plain),
-      entry.body,
+    body: reworded(
+      entry,
+      (entry.noSystemShortcutReplacements ?? []).map(({ desktop, plain }) => [desktop, plain] as const),
+      "shortcut",
     ),
   }));
 }
@@ -58,7 +71,9 @@ export function welcomeCatalog(
   host: AppHost | null = appHost(),
   systemShortcuts: boolean = SYSTEM_SHORTCUTS,
 ): readonly SeedEntry[] {
-  const rotlis = systemShortcuts ? WELCOME_CATALOG : withoutSystemShortcuts(WELCOME_CATALOG);
+  // Rotli Web's wording already names no chord
+  const rotlis =
+    systemShortcuts || PLATFORM === "web" ? WELCOME_CATALOG : withoutSystemShortcuts(WELCOME_CATALOG);
   if (!host) return rotlis;
   const name = productName(host);
   return welcomeSetFor(rotlis, host.welcome, (text) => text.replaceAll(DEFAULT_PRODUCT_NAME, name));

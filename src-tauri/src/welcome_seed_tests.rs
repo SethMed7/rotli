@@ -267,3 +267,11 @@ fn a_build_with_no_system_wide_shortcuts_seeds_no_chord_for_one() {
     assert_eq!(seed_in_build(&hosts_own_set(), false), seed_in_build(&hosts_own_set(), true));
     assert_eq!(seed_for(&named()), seed_in_build(&named(), crate::app_identity::owns_shared_state()));
 }
+
+/// A rewording whose line has drifted would leave the chord in another app's
+/// welcome note without a word, so it stops instead.
+#[test]
+#[should_panic(expected = "welcome rewording is stale")]
+fn a_shortcut_rewording_whose_line_is_gone_stops_the_seed() {
+    crate::welcome_lessons::without_system_shortcuts("welcome", "# Welcome\n\nA body without that line.\n");
+}

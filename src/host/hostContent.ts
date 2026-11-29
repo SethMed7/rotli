@@ -157,6 +157,14 @@ function usableThanksCard(card: unknown): boolean {
   return length > 0 && length <= SHARE_TEXT_MAX && httpsLink(url);
 }
 
+/** A host's card as registration keeps it: its own frozen copy, so what was
+ * checked is what the card shows and opens, whatever the host does to its
+ * object afterwards. */
+export function frozenThanksCard(card: HostThanksCard | false): HostThanksCard | false {
+  if (!card || typeof card !== "object") return card;
+  return Object.freeze({ ...card, ...(card.share ? { share: Object.freeze({ ...card.share }) } : {}) });
+}
+
 /** Throws when what a host brings can't be used. `inName` writes Rotli's
  * catalog in the host's name, so its set is checked as the vault gets it. */
 export function validateHostContent(
@@ -166,7 +174,7 @@ export function validateHostContent(
   const { welcome, whatsNew, themeFamilyNames, thanksCard } = host;
   if (!usableThanksCard(thanksCard))
     throw new Error(
-      `A host's thank-you card is false or { body?, repoUrl? (on github.com), share?: { text (1–${SHARE_TEXT_MAX} characters), url (https) } }`,
+      `A host's thank-you card is false or { body?, repoUrl? (starting https://github.com/, spelled so), share?: { text (1–${SHARE_TEXT_MAX} characters), url (https) } }`,
     );
   if (welcome?.note !== undefined && !namesItself(welcome.note))
     throw new Error("A host's welcome note starts with a `# Title` line and has no frontmatter");

@@ -10,7 +10,7 @@
 import type { ComponentType, ReactNode } from "react";
 
 import { THEME_FAMILIES, type ThemeFamily } from "../state/themeChoices";
-import { type HostContent, validateHostContent } from "./hostContent";
+import { type HostContent, frozenThanksCard, validateHostContent } from "./hostContent";
 
 /** A Settings row's glyph, the same shape as Rotli's own (components/glyphs). */
 export type HostGlyph = (props: { size?: number }) => ReactNode;
@@ -211,11 +211,14 @@ export function createHostRegistry(): HostRegistry {
         throw new Error("A host's product mark is a component that takes a size");
       if (next.mascot !== undefined && next.mascot !== "quokka" && next.mascot !== "none")
         throw new Error('A host\'s mascot is "quokka" or "none"');
-      validateHostContent(next, (text) =>
+      // copied before it is checked, so the checked card is the kept one
+      const kept =
+        next.thanksCard === undefined ? next : { ...next, thanksCard: frozenThanksCard(next.thanksCard) };
+      validateHostContent(kept, (text) =>
         text.replaceAll(DEFAULT_PRODUCT_NAME, next.words?.productName ?? DEFAULT_PRODUCT_NAME),
       );
       host = Object.freeze({
-        ...next,
+        ...kept,
         settingsPanes: Object.freeze([...(next.settingsPanes ?? [])]),
         paneBlocks: Object.freeze([...blocks]),
       });

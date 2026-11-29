@@ -306,6 +306,11 @@ describe("check:product-name — system-wide shortcut text", () => {
     );
     expect(found('const a = SHOW_HOTKEYS ? " (the ⌥ Quick window)" : "";')).toHaveLength(1);
     expect(found("const a = `${name} takes no system-wide shortcuts`;")).toHaveLength(1);
+    // promises with no chord in them: the Shortcuts step's lede, the Quick note's
+    expect(found("const a = <p>They work from any app. Keep these.</p>;")).toHaveLength(1);
+    expect(found('const a = "Chats, from anywhere.";')).toHaveLength(1);
+    expect(found('const a = "Press it anywhere on your Mac.";')).toHaveLength(1);
+    expect(found("const a = `A note you summon with ${chord}`;")).toHaveLength(1);
     // the wrong side of the gate, a negated gate and an either-or gate
     expect(found('const a = SYSTEM_SHORTCUTS ? "plain" : "⌥C";')).toHaveLength(1);
     expect(found('const a = !SYSTEM_SHORTCUTS && "⌥C";')).toHaveLength(1);

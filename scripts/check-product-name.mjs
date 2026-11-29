@@ -215,6 +215,9 @@ export function systemChords(source) {
 }
 
 const GATE = "SYSTEM_SHORTCUTS";
+/** Words that promise a chord working outside the app, with no chord in them. */
+const SHORTCUT_PROMISE =
+  /system-wide shortcut|from any app|from anywhere|anywhere on your Mac|you summon with/i;
 const isGate = (node) => ts.isIdentifier(node) && node.text === GATE;
 const isAnd = (node) =>
   ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken;
@@ -244,8 +247,9 @@ function behindTheGate(node) {
 /** Text in one source that names a system-wide shortcut where a build without
  * them would still show it. */
 export function ungatedShortcutText(path, source, chords) {
-  const named = new RegExp(`(?:${chords.join("|")})(?![A-Za-z])|⌥ Quick|system-wide shortcut`);
-  return readableWhere(parse(path, source), (text, node) => named.test(text) && !behindTheGate(node)).map(
+  const chord = new RegExp(`(?:${chords.join("|")})(?![A-Za-z])|⌥ Quick`);
+  const names = (text) => chord.test(text) || SHORTCUT_PROMISE.test(text);
+  return readableWhere(parse(path, source), (text, node) => names(text) && !behindTheGate(node)).map(
     ({ text, line }) => ({ text, line }),
   );
 }
