@@ -61,11 +61,16 @@ async function expectNoSystemShortcut(root: Locator, chords: string[], where: st
   expect(linesWith(said, named), `${where}: a system-wide shortcut`).toEqual([]);
 }
 
-/** Rotli's own setup steps as far as the Librarian. */
-async function toTheLibrarian(page: Page) {
+/** Rotli's own setup steps as far as the Librarian; `steps` is how many this
+ * build has, which every screen, the folder step included, must count by. */
+async function toTheLibrarian(page: Page, steps = 3) {
+  const progress = page.locator(".setup-progress");
+  await expect(progress).toContainText(`1 of ${steps}`);
   await page.getByPlaceholder("Your first name").fill("Ada");
   await page.getByRole("button", { name: "Choose where notes live" }).click();
+  await expect(progress).toContainText(`2 of ${steps}`);
   await page.getByRole("button", { name: /^Choose a folder/ }).click();
+  await expect(progress).toContainText(`3 of ${steps}`);
 }
 
 const finishSetup = (page: Page) => page.getByRole("button", { name: /^Finish setup/ }).click();
@@ -108,7 +113,6 @@ test.describe("another app's build, under a host", () => {
     await gotoExampleHost(page, "/?onboarding");
     const chords = await systemChords(page);
     await toTheLibrarian(page);
-    await expect(page.getByText("3 of 3")).toBeVisible();
     await expectNoSystemShortcut(page.locator("body"), chords, "the Librarian step");
     await finishSetup(page);
 
@@ -267,7 +271,7 @@ test("a host on a build that holds the shortcuts keeps their lines, and still sh
   page,
 }) => {
   await gotoExampleHost(page, "/?onboarding");
-  await toTheLibrarian(page);
+  await toTheLibrarian(page, 4);
   await page.getByRole("button", { name: /^Continue/ }).click();
   await expect(page.getByRole("heading", { name: "Three shortcuts, yours to change." })).toBeVisible();
   await finishSetup(page);

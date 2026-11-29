@@ -259,10 +259,10 @@ fn a_build_with_no_system_wide_shortcuts_seeds_no_chord_for_one() {
         // no longer byte for byte Rotli's, so no history rewrites it
         assert!(!plain.welcome.rotlis);
         assert!(plain.lessons.iter().zip(&seed_in_build(&words, true).lessons).all(|(a, b)| a == b));
-        // a new plain notes folder starts with it too, not with Rotli's
-        // historical note and its two chords
-        assert_eq!(plain.first_note.as_deref(), Some(plain.welcome.body.as_str()));
     }
+    // a host that names itself starts a plain notes folder with the same note
+    let plain = seed_in_build(&named(), false);
+    assert_eq!(plain.first_note.as_deref(), Some(plain.welcome.body.as_str()));
     // a host's own words are its own, and this build's set follows its ID
     assert_eq!(seed_in_build(&hosts_own_set(), false), seed_in_build(&hosts_own_set(), true));
     assert_eq!(seed_for(&named()), seed_in_build(&named(), crate::app_identity::owns_shared_state()));

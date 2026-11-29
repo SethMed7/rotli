@@ -6,11 +6,10 @@
 
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 
-import { plainFirstRun, setupOrder } from "../../host/registry";
-import { SYSTEM_SHORTCUTS } from "../../lib/appIdentity";
+import { plainFirstRun } from "../../host/registry";
 import { finishFirstRun } from "../../services/firstRun";
 import { flushSettingsNow } from "../../state/persist";
-import { offeredSteps, phaseOfStep, setupStepNow, stepAfter, stepBefore } from "../../state/setupSequence";
+import { phaseOfStep, setupStepNow, shownSetupOrder, stepAfter, stepBefore } from "../../state/setupSequence";
 import { type OnboardingPhase, useUiStore } from "../../state/ui";
 import { type VaultStatus, useVaultStore } from "../../state/vault";
 import { VaultImportDialog } from "../vaultImportDialog";
@@ -64,7 +63,7 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
 
   // Rotli's four steps, or a host's order (host/registry.ts); a saved phase
   // this order doesn't hold starts again at the first step
-  const order = offeredSteps(setupOrder(), SYSTEM_SHORTCUTS);
+  const order = shownSetupOrder();
   const step = onboardingActive ? setupStepNow(phase, order) : null;
   const plain = plainFirstRun();
   /** Onward from a step: the next one, or the end of setup. */

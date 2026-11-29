@@ -2,7 +2,8 @@
 //! made from the folder panel holds after `scaffold_memex` and `seed_welcome`.
 //! A host's seed (docs/architecture/host-seams.md, "The seed set") must never
 //! move these. Another app's build rewords the welcome note's system-wide
-//! chord (`welcome_seed_tests`), so the pin runs in the standalone build.
+//! chord (`welcome_seed_tests`), so the pin asks for the standalone build's
+//! set by name and holds under any app identifier.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -11,7 +12,9 @@ use std::path::Path;
 use sha2::{Digest, Sha256};
 
 use super::*;
-use crate::memex::scaffold_memex;
+use crate::app_identity::HostWords;
+use crate::memex::scaffold_memex_with;
+use crate::welcome_seed::{seed, seed_in_build};
 
 /// Every file under `root` by relative path, with the SHA-256 of its bytes,
 /// leaving out the marker (a fresh id and time) and Rotli's own `.rotli/`.
@@ -48,14 +51,16 @@ const PINNED: &[(&str, &str)] = &[
 
 #[test]
 fn a_new_vault_holds_exactly_rotlis_seed_set() {
-    if !crate::app_identity::owns_shared_state() {
-        return;
+    let rotlis = seed_in_build(&HostWords::default(), true);
+    // in the standalone build, that is the set every writer reads
+    if crate::app_identity::owns_shared_state() {
+        assert_eq!(&rotlis, seed());
     }
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("vault");
-    scaffold_memex(&root).unwrap();
+    scaffold_memex_with(&root, &rotlis).unwrap();
     let mut store = CorpusStore::open(root.clone()).unwrap();
-    seed_welcome(&mut store).unwrap();
+    seed_welcome_with(&mut store, &rotlis).unwrap();
     drop(store);
     let found = tree(&root);
     let pinned: BTreeMap<String, String> =

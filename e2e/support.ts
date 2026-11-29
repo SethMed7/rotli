@@ -42,19 +42,27 @@ export async function gotoApp(page: Page): Promise<void> {
   await page.locator(".tabstrip").first().waitFor();
 }
 
+const APP_ENTRY_TAG = '<script type="module" src="/src/main.tsx">';
+
 /** Open `path` as the synthetic "Example Host" (host-identity.fixture.ts is
  * the page's entry, as a host build's own entry is). */
 export async function gotoExampleHost(page: Page, path = "/"): Promise<void> {
   failOnPageErrors(page);
+  let swapped = false;
   await page.route(/\/(\?.*)?$/, async (route) => {
     const response = await route.fetch();
-    const body = (await response.text()).replace(
-      '<script type="module" src="/src/main.tsx">',
-      '<script type="module" src="/e2e/host-identity.fixture.ts">',
-    );
+    const html = await response.text();
+    // a swap that matched nothing would load standalone Rotli in silence
+    if (!html.includes(APP_ENTRY_TAG))
+      throw new Error(
+        `the page's entry isn't ${APP_ENTRY_TAG}: ${html.match(/<script[^>]*main\.tsx[^>]*>/)?.[0]}`,
+      );
+    const body = html.replace(APP_ENTRY_TAG, '<script type="module" src="/e2e/host-identity.fixture.ts">');
+    swapped = true;
     await route.fulfill({ response, body });
   });
   await page.goto(path);
+  if (!swapped) throw new Error(`the host's entry was never swapped in: no route saw ${page.url()}`);
   // A host's entry imports Rotli's Settings, chat and first-run modules before
   // the app, so a cold dev server on a small runner can take longer than an
   // assertion's 5 s to show anything. Wait for the app itself, as gotoApp

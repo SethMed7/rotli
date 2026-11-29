@@ -12,7 +12,6 @@ import {
   mascotShown,
   plainFirstRun,
   productName,
-  setupOrder,
   setupStepWords,
   setupThemeChoice,
 } from "../../host/registry";
@@ -27,7 +26,7 @@ import { defaultAppearance } from "../../state/appearanceDefaults";
 import { firstRunWindow, isFirstRun } from "../../state/onboarding";
 import { flushSettingsNow } from "../../state/persist";
 import { startSetupDetection } from "../../state/setupDetection";
-import { stepAfter } from "../../state/setupSequence";
+import { shownSetupOrder, stepAfter } from "../../state/setupSequence";
 import { THEME_FAMILY_PRESENTATIONS, type ThemeFamily, type ThemeSetting, useUiStore } from "../../state/ui";
 import { Character } from "../character";
 import { AccentRow } from "../settingsSurface";
@@ -322,7 +321,7 @@ function skipToDefaults(): void {
 
 export function Onboarding({
   step,
-  order = setupOrder(),
+  order = shownSetupOrder(),
   onDone,
   onBack,
   onSkip,

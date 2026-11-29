@@ -473,8 +473,8 @@ A host gives its set through `HostWords`. Each part falls back on its own:
   no `welcome_lessons` and no `product_name`, whatever the other words say.
   In the standalone build the set is then the catalog byte for byte: `Welcome to Rotli.md` at the
   vault root, `Inbox/welcome-to-rotli.md` in a plain folder, and Rotli's
-  `MAP.md`. `welcome_seed_pin_tests` pins every file name and SHA-256 in the
-  standalone build.
+  `MAP.md`. `welcome_seed_pin_tests` asks for the standalone build's set by
+  name and pins every file name and SHA-256, so it passes under any app ID.
 - **A host's welcome note is never at the root.** The root holds one
   sanctioned note, `Welcome to Rotli.md` (`memex::WELCOME_PRESET_FILE`). Its
   fixed name is what the corpus gate and the rename rule key on, so no host
@@ -1136,8 +1136,9 @@ on its first read, so a late registration throws. A host can give:
   wherever the app's copy means the running app (see "The words, everywhere"),
   in Settings including the nav's foot,
   Connections' lead, the Dock row's explanation, the connected-tool setup
-  steps, "Why a copy?" and the Keybindings titles "Hide …" and "Open or hide
-  …" (what stays is listed under "What a host still sees"); `version`, which
+  steps, "Why a copy?" and the two action titles "Hide …" and "Open or hide
+  …" (Keybindings lists the second only where its system-wide chord exists;
+  what stays is listed under "What a host still sees"); `version`, which
   replaces the bundle's version at the foot of the nav; and `aboutLabel`,
   which replaces "About Rotli" as the nav row and the pane's heading. The
   About pane's body stays Rotli's; a host adds to it with `paneBlocks`.
@@ -1401,7 +1402,6 @@ Where the build registers none:
 | The palette and every other chord hint | No chord for a system-wide action (`currentChordFromBindings`). The actions still run from the palette |
 | Empty states and the Quick access hints | The same sentence without the chord |
 | The welcome note | "Open **Chat** and ask about one of your notes." in Rotli's note, under any name. A host's own note is its own. The catalog holds the replacement, and Rust (`welcome_seed.rs`) and the page (`welcomeLessons.ts`) both read it |
-| A plain notes folder's first note | The welcome note, because Rotli's historical one names two chords |
 
 Standalone Rotli draws exactly what it drew.
 
@@ -1501,11 +1501,17 @@ Everything left saying "Rotli" is listed in
 Some words are shared with Settings, so they follow `productName` outside it
 too: "Why a copy?", the connected-tool setup steps, and the two action titles.
 The command palette lists both "Hide …" and "Open or hide …"; the ⌘-hold list
-shows "Hide …" only, since it leaves system-wide chords out.
+shows "Hide …" only, since it leaves system-wide chords out. So does
+Keybindings where the build registers none (see "Shortcut lines").
 
 ## Not built yet
 
 - **Hosts can't add yet:** sidebar fronts.
+- **One plain-folder note still names chords.** A build under another ID
+  whose host gives neither a `product_name` nor a `welcome_note` starts a
+  plain notes folder with Rotli's historical note, which names ⌥Space and ⌥C.
+  A host that gives either gets its own note there, or Rotli's without the
+  chord.
 - **No seam for a host's feedback link**, so a host has no feedback lane of
   Rotli's making.
 - **No seam for a host's own windows or pages.** A host plugin can still
@@ -1634,9 +1640,25 @@ This list says only what was run.
     Security, five Keybindings rows, the Shortcuts step, the feedback button
     and "Press ⌥A" in the welcome note. The extended `check:product-name`,
     run on the old source, failed on the card's strings, its unlisted links
-    and nine ungated shortcut lines. The new unit tests failed, and so did
+    and nine ungated shortcut lines. Four of the new unit test files failed at
+    import, on an export that didn't exist yet; the welcome note's and the
+    host Settings tests failed on their assertions, and so did
     `a_build_with_no_system_wide_shortcuts_seeds_no_chord_for_one` against a
-    stub with the old behaviour.
+    stub with the old behaviour. Review then found the folder step still
+    counting the Shortcuts step ("2 of 4" before "3 of 3"); the spec's count
+    on every step failed on that before `shownSetupOrder` fixed it.
+  - **Both identities.** `bun run verify` passed. Clippy and `cargo test`
+    also passed under `ROTLI_APP_IDENTIFIER=com.example.host` with its own
+    target directory (1,298 passed, 6 ignored). The first such run failed
+    three corpus tests: an extra change had put the welcome note, with its
+    checkboxes, into plain folders that use Rotli's own words. It was
+    reverted.
+  - **Test-host shots** on the `com.example.host` twin: a card with nothing of
+    its own (scenic and plain), the host's own card (scenic and plain), a
+    repository alone, the card off, and General, Appearance, Security,
+    Keybindings, the rest state and the palette. Their text names no
+    system-wide chord and no Rotli link; the one chord in the palette shot is
+    in a synthetic demo note's snippet.
   - **Standalone, browser lane.** Eight screens (the card, the Shortcuts step,
     General, Appearance, Security, Keybindings, the rest state and the
     palette), three runs on `origin/dev` and three on the change. All 24 after

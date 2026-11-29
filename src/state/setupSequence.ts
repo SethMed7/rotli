@@ -1,9 +1,10 @@
 // First run's steps in order, under a host or not (host/registry.ts,
 // HostFirstRun): which step a saved phase means, what comes next and before,
-// and where a step sits in the count. Pure, so setup and its tests share it.
+// and where a step sits in the count. No effects, so setup and its tests share it.
 // Standalone Rotli's order is its four steps, so nothing here changes them.
 
-import { SETUP_STEPS } from "../host/registry";
+import { SETUP_STEPS, setupOrder } from "../host/registry";
+import { SYSTEM_SHORTCUTS } from "../lib/appIdentity";
 import type { OnboardingPhase } from "./onboardingPhase";
 
 const BUILT_IN: readonly string[] = SETUP_STEPS;
@@ -28,6 +29,10 @@ export function stepOfPhase(phase: OnboardingPhase): string | null {
 export function offeredSteps(order: readonly string[], systemShortcuts: boolean): readonly string[] {
   return systemShortcuts ? order : order.filter((step) => step !== "shortcuts");
 }
+
+/** The order setup walks in this build. Every screen that counts or steps
+ * reads this one, never the registry's `setupOrder`, which is what was asked. */
+export const shownSetupOrder = (): readonly string[] => offeredSteps(setupOrder(), SYSTEM_SHORTCUTS);
 
 /** The step to show for a saved phase, or "skipped" for Skip's folder
  * prompt. A phase this order doesn't hold (a host step since removed, a step

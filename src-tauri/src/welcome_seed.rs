@@ -149,8 +149,7 @@ pub(crate) fn seed_in_build(words: &HostWords, system_shortcuts: bool) -> SeedSe
     };
     SeedSet {
         own,
-        // Rotli's historical first note names two system-wide chords
-        first_note: (!own || !system_shortcuts).then(|| welcome.body.clone()),
+        first_note: (!own).then(|| welcome.body.clone()),
         welcome,
         lessons,
         map: format!("# MAP\n\nThe index of this {name} vault.\n"),
