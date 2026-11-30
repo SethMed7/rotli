@@ -3,8 +3,9 @@
 // chrome in src/lib/hideable.ts, grouped by where it sits. Each description
 // says how to reach it without the button, so hiding never removes anything.
 
-import { productName, rotliLinks } from "../../host/registry";
+import { productName } from "../../host/registry";
 import { PLATFORM } from "../../lib/featurePolicy";
+import { feedbackShown } from "../../lib/feedback";
 import { HIDEABLE, type HideId, type Hidden, hideDescription } from "../../lib/hideable";
 import { SHOW_HOTKEYS } from "../../lib/hotkeyHint";
 import { showEverything, useHidden } from "../../state/hidden";
@@ -18,7 +19,7 @@ const WEB_KEEPS: readonly HideId[] = ["browserButton", "search"];
 
 /** The items this build has. (Breve's switch moved to Sidebar: each front
  * turns on and off there, frontsSettings.tsx.) */
-export function visibilityItems(platform = PLATFORM, feedback = rotliLinks()): readonly Item[] {
+export function visibilityItems(platform = PLATFORM, feedback = feedbackShown()): readonly Item[] {
   return HIDEABLE.filter(
     (item) => (platform !== "web" || !WEB_KEEPS.includes(item.id)) && (feedback || item.id !== "feedback"),
   );

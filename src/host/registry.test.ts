@@ -278,6 +278,8 @@ test("a thank-you card a host can't show or share is refused at registration", (
     { repoUrl: "https://github.com@evil.com/sample" },
     { repoUrl: "https://evil.com@github.com/sample" },
     { repoUrl: "https://github.com:8443/sample" },
+    { repoUrl: "https://user@github.com/sample" },
+    { share: { text: share.text, url: "https://legit.example@evil.example/share" } },
     { body: 3 },
     { share: { text: "", url: share.url } },
     { share: { text: "x".repeat(281), url: share.url } },
@@ -302,4 +304,67 @@ test("a checked thank-you card can't be changed afterwards, from outside or thro
   const kept = registry.read()!.thanksCard;
   expect(kept).toEqual(asGiven);
   expect([Object.isFrozen(kept), kept && Object.isFrozen(kept.share)]).toEqual([true, true]);
+});
+
+test("a host's feedback goes to an https link or one mail address, else registration refuses it", () => {
+  expect(() => createHostRegistry().register({})).not.toThrow();
+  for (const feedback of [
+    "https://example.com/feedback",
+    "https://example.com/feedback?from=app",
+    "mailto:feedback@example.com",
+    "mailto:feedback@example.com?subject=Sample%20App",
+  ])
+    expect(() => createHostRegistry().register({ feedback })).not.toThrow();
+  // the same shape rules as the card's links: spelled so, no space or control
+  // character, at most 512 bytes; and a mailto names exactly one address
+  for (const feedback of [
+    "",
+    null,
+    false,
+    true,
+    3,
+    {},
+    "http://example.com/feedback",
+    "HTTPS://example.com/feedback",
+    "https://",
+    "https://exa mple.com",
+    "https://example.com/\u0007",
+    "https://example.com/feedback\n",
+    `https://example.com/${"x".repeat(500)}`,
+    "example.com/feedback",
+    "javascript:alert(1)",
+    "file:///etc/passwd",
+    "mailto:",
+    "mailto:feedback",
+    "mailto:@example.com",
+    "mailto:feedback@",
+    "MAILTO:feedback@example.com",
+    "mailto:a@example.com,b@example.com",
+    "mailto:fe edback@example.com",
+    "mailto:?subject=Hello",
+    `mailto:feedback@example.com?subject=${"x".repeat(500)}`,
+    // a second recipient, however it is spelled, or a header that isn't one
+    "mailto:feedback@example.com?to=other@example.com",
+    "mailto:feedback@example.com?cc=other@example.com",
+    "mailto:feedback@example.com?BCC=other@example.com",
+    "mailto:feedback@example.com?subject=Hi&to=other@example.com",
+    "mailto:feedback@example.com?%74o=other@example.com",
+    "mailto:feedback@example.com?reply-to=other@example.com",
+    "mailto:a%2Cb@example.com",
+    "mailto:<feedback@example.com>",
+    "mailto:feedback@example.com#part",
+    "mailto:feedback@example.com?subject=Hi%0D%0ABcc:%20other@example.com",
+    "mailto:feedback@example.com?subject=%E0%A4%A",
+    "mailto:feedback@example.com?subject=a=b%0ABcc:%20other@example.com",
+    // a link that names another place than the one it opens, or hides a character
+    "https://user:pass@example.com/feedback",
+    "https://legit.example@evil.example/feedback",
+    "https://exam\u200Bple.com/feedback",
+    "mailto:feed\u200Bback@example.com",
+  ])
+    expect(() => createHostRegistry().register({ feedback } as unknown as AppHost)).toThrow("feedback");
+  // a mail body may break lines; a subject may not
+  expect(() =>
+    createHostRegistry().register({ feedback: "mailto:feedback@example.com?subject=Hi&body=One%0D%0ATwo" }),
+  ).not.toThrow();
 });

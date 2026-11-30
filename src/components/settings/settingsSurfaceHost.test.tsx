@@ -505,3 +505,24 @@ test("a host pane opens another pane by id, Rotli's or the host's, never a hidde
     capable = true;
   }
 });
+
+test("a host that gives a feedback target gets About's link to it, whatever its About says", () => {
+  const target = "mailto:feedback@example.com?subject=Synthetic";
+  host.feedback = target;
+  try {
+    for (const words of [{}, { aboutBody: "A synthetic paragraph." }, { aboutBody: null }]) {
+      const html = renderWith(words, "about");
+      expect(html).toContain(`href="${target}"`);
+      expect(html).toContain("<span>Send feedback — opens your mail app</span>");
+      // Rotli's issue and its note never come with it
+      expect(html).not.toContain("github.com/SethMed7");
+      expect(html).not.toContain("The issue starts with your");
+    }
+    host.feedback = "https://example.com/feedback";
+    expect(renderWith({ aboutBody: null }, "about")).toContain(
+      "<span>Send feedback — opens in your browser</span>",
+    );
+  } finally {
+    delete host.feedback;
+  }
+});
