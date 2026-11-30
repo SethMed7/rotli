@@ -4,6 +4,7 @@
 // replace or drop Rotli's wording and links (host/registry.ts); the version
 // row and the third-party credits stay.
 import { aboutBody, hostVersion, productName, rotliLinks } from "../../host/registry";
+import { hostFeedbackLabel } from "../../lib/feedback";
 import { ExternalLinkGlyph } from "../glyphs";
 
 export const ROTLI_WEBSITE_URL = "https://sethmedina.com";
@@ -22,8 +23,9 @@ export function AboutPane({
 }: {
   /** The installed bundle version; null in the browser preview. */
   version: string | null;
-  /** A prefilled new issue (lib/feedback) — version and OS family only. */
-  feedbackUrl: string;
+  /** Where feedback goes (lib/feedback): Rotli's prefilled new issue, version
+   * and OS family only; a host's own target; or null for no link. */
+  feedbackUrl: string | null;
   onOpenUrl: (url: string) => void;
 }) {
   // undefined: Rotli's own words and links; anything else is a host's wording
@@ -81,7 +83,7 @@ export function AboutPane({
         ))}
       </p>
       {/* a new issue lands on Rotli's repository, so no host offers it */}
-      {rotli && rotliLinks() && (
+      {rotli && rotliLinks() && feedbackUrl && (
         <>
           <a
             className="ghostbtn about-link"
@@ -99,6 +101,21 @@ export function AboutPane({
             leave out anything private.
           </p>
         </>
+      )}
+      {/* a host's own target, as it gave it; whatever its About says, the
+          host asked for this link */}
+      {!rotliLinks() && feedbackUrl && (
+        <a
+          className="ghostbtn about-link"
+          href={feedbackUrl}
+          onClick={(event) => {
+            event.preventDefault();
+            onOpenUrl(feedbackUrl);
+          }}
+        >
+          <span>{hostFeedbackLabel(feedbackUrl)}</span>
+          <ExternalLinkGlyph size={13} />
+        </a>
       )}
     </>
   );
