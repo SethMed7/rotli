@@ -52,7 +52,8 @@ describe("Oxc executable contracts", () => {
   });
 
   // `plugins` replaces oxlint's default set, so a plugin left out of the list
-  // silently turns its rules off. One rule from each listed plugin must fire.
+  // silently turns its rules off. One rule from each of the six listed
+  // plugins must fire.
   test("every plugin the root oxlint config lists still runs its rules", async () => {
     const directory = await mkdtemp(join(tmpdir(), "rotli-oxlint-plugins-"));
     try {
@@ -61,6 +62,8 @@ describe("Oxc executable contracts", () => {
         source,
         [
           'import self from "./fixture.tsx";',
+          "// @ts-ignore",
+          "export const typed: number = 1;",
           "export const pi = 3.1415;",
           'document.cookie = "a=b";',
           "export const Shout = () => <button onClick={() => self}>x</button>;",
@@ -77,6 +80,7 @@ describe("Oxc executable contracts", () => {
       const said = `${result.stdout}\n${result.stderr}`;
       expect(result.exitCode).not.toBe(0);
       for (const rule of [
+        "typescript(ban-ts-comment)",
         "import(default)",
         "oxc(approx-constant)",
         "unicorn(no-document-cookie)",

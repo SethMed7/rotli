@@ -188,7 +188,7 @@
     "jsx-a11y/media-has-caption": "off",
     // 12 findings
     "jsx-a11y/no-autofocus": "off",
-    // 1 findings
+    // 1 finding
     "jsx-a11y/no-interactive-element-to-noninteractive-role": "off",
     // 17 findings
     "jsx-a11y/no-noninteractive-element-interactions": "off",
