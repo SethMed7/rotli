@@ -46,3 +46,14 @@ fn update_channel() {
         assert_eq!(channel_endpoints(None, requested), None);
     }
 }
+
+/// The key survives Tauri's own reading of the config, as the compiled
+/// context holds it: a channel under `plugins` reaches `parse_channel`.
+#[test]
+fn tauri_keeps_the_channel_in_its_plugin_config() {
+    let mut conf: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+    conf["plugins"][super::CONFIG_KEY] = fixture()["channel"].clone();
+    let config: tauri::Config = serde_json::from_value(conf).expect("Tauri reads the config");
+    let channel = parse_channel(config.plugins.0.get(super::CONFIG_KEY)).expect("the channel is kept");
+    assert_eq!(channel.id, fixture()["channel"]["id"].as_str().unwrap());
+}

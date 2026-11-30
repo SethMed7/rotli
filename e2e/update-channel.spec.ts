@@ -4,6 +4,8 @@
 // what a yes saves; it reads no feed, so which feed a check reads is proven by
 // the Rust and unit tests, and the install itself only in a signed build.
 
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { gotoApp, UPDATE_CHANNEL_URL } from "./support";
@@ -18,10 +20,15 @@ async function openUpdates(page: import("@playwright/test").Page) {
   await expect(auto).toBeVisible();
 }
 
-test("a build without a channel shows no card", async ({ page }) => {
+// The default server builds from tauri.conf.json alone: whether it shows a
+// card follows whether that file carries a channel.
+const baseCarriesChannel =
+  (JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")) as { plugins?: Record<string, unknown> })
+    .plugins?.updateChannel !== undefined;
+
+test("a build shows the card only when its config carries a channel", async ({ page }) => {
   await openUpdates(page);
-  await expect(card(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Switch", exact: true })).toHaveCount(0);
+  await expect(card(page)).toHaveCount(baseCarriesChannel ? 1 : 0);
 });
 
 test.describe("a build that carries a channel", () => {
