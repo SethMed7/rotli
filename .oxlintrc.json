@@ -29,7 +29,9 @@
   // `plugins` REPLACES oxlint's default set; typescript+react alone had silently
   // dropped `unicorn` and `oxc` (audit 2026-09-03: 25 findings in 4 mechanical
   // rules, all fixed; the 14 oxc correctness rules were already at zero).
-  "plugins": ["typescript", "react", "unicorn", "oxc"],
+  // `import` and `jsx-a11y` joined 2026-11-30 (see the adoption block below);
+  // the four above stay listed because naming any plugin drops the defaults.
+  "plugins": ["typescript", "react", "unicorn", "oxc", "import", "jsx-a11y"],
   "options": {
     // One source for CLI and editor behavior. The contract smoke proves the
     // tsgolint sidecar actually executes a type-aware rule.
@@ -92,7 +94,112 @@
     // OFF by measurement: all 9 findings spread a Set/Map into for…of on
     // purpose — the loop body mutates the collection (overlays closing, dirty
     // ids draining, sessions parking). A snapshot is the intent, not waste.
-    "unicorn/no-useless-spread": "off"
+    "unicorn/no-useless-spread": "off",
+    // ── adopted 2026-11-30 (measured: zero findings each, so they guard for free) ──
+    // Measured over this file's exact lint scope with every category of every
+    // candidate plugin on; the PR that added this block names the rules left
+    // out with findings, and why. Only bug classes and a few safety rules are
+    // here, not style. A rule with findings was left out rather than adopted
+    // with suppressions.
+    // core (eslint)
+    "block-scoped-var": "error",
+    "no-array-constructor": "error",
+    "no-case-declarations": "error",
+    "no-constructor-return": "error",
+    "no-extend-native": "error",
+    "no-extra-bind": "error",
+    "no-fallthrough": "error",
+    "no-implied-eval": "error",
+    "no-new": "error",
+    "no-new-wrappers": "error",
+    "no-object-constructor": "error",
+    "no-proto": "error",
+    "no-prototype-builtins": "error",
+    "no-redeclare": "error",
+    "no-regex-spaces": "error",
+    "no-self-compare": "error",
+    "no-unexpected-multiline": "error",
+    "no-useless-call": "error",
+    "no-useless-constructor": "error",
+    "no-var": "error",
+    "prefer-promise-reject-errors": "error",
+    "symbol-description": "error",
+    // typescript
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-confusing-non-null-assertion": "error",
+    "typescript/no-extraneous-class": "error",
+    "typescript/no-mixed-enums": "error",
+    "typescript/no-non-null-asserted-nullish-coalescing": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/restrict-plus-operands": "error",
+    // react: a component defined inside another remounts on every render, and
+    // a button with no type submits the form around it
+    "react/button-has-type": "error",
+    "react/checked-requires-onchange-or-readonly": "error",
+    "react/jsx-no-comment-textnodes": "error",
+    "react/jsx-no-constructed-context-values": "error",
+    "react/jsx-no-script-url": "error",
+    "react/jsx-no-target-blank": "error",
+    "react/no-namespace": "error",
+    "react/no-unknown-property": "error",
+    "react/no-unstable-nested-components": "error",
+    "react/style-prop-object": "error",
+    // unicorn
+    "unicorn/no-abusive-eslint-disable": "error",
+    "unicorn/no-accessor-recursion": "error",
+    "unicorn/no-array-fill-with-reference-type": "error",
+    "unicorn/no-document-cookie": "error",
+    "unicorn/no-instanceof-array": "error",
+    "unicorn/no-instanceof-builtins": "error",
+    "unicorn/no-negation-in-equality-check": "error",
+    "unicorn/no-new-buffer": "error",
+    "unicorn/no-this-assignment": "error",
+    "unicorn/no-useless-switch-case": "error",
+    "unicorn/prefer-array-flat-map": "error",
+    "unicorn/require-post-message-target-origin": "error",
+    // oxc
+    "oxc/approx-constant": "error",
+    "oxc/bad-bitwise-operator": "error",
+    "oxc/misrefactored-assign-op": "error",
+    // import (its correctness rules, default and namespace, come with the category)
+    "import/no-absolute-path": "error",
+    "import/no-amd": "error",
+    "import/no-dynamic-require": "error",
+    "import/no-empty-named-blocks": "error",
+    "import/no-named-as-default": "error",
+    "import/no-named-as-default-member": "error",
+    "import/no-self-import": "error",
+    "import/no-webpack-loader-syntax": "error",
+    // jsx-a11y: its correctness category is on with the plugin, and 22 of its
+    // rules are at zero. These 13 are not, so they are off until their
+    // findings (counts above each) are fixed with the UI they touch.
+    // 6 findings
+    "jsx-a11y/click-events-have-key-events": "off",
+    // 3 findings
+    "jsx-a11y/control-has-associated-label": "off",
+    // 3 findings
+    "jsx-a11y/img-redundant-alt": "off",
+    // 5 findings
+    "jsx-a11y/interactive-supports-focus": "off",
+    // 2 findings
+    "jsx-a11y/label-has-associated-control": "off",
+    // 6 findings
+    "jsx-a11y/media-has-caption": "off",
+    // 12 findings
+    "jsx-a11y/no-autofocus": "off",
+    // 1 finding
+    "jsx-a11y/no-interactive-element-to-noninteractive-role": "off",
+    // 17 findings
+    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    // 6 findings
+    "jsx-a11y/no-noninteractive-tabindex": "off",
+    // 20 findings
+    "jsx-a11y/no-static-element-interactions": "off",
+    // 142 findings
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // 2 findings
+    "jsx-a11y/role-supports-aria-props": "off"
   },
   "overrides": [
     {
