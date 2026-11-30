@@ -143,17 +143,50 @@ export function seedSetIsDistinct(set: readonly SeedEntry[]): boolean {
  * line and one https link. */
 const SHARE_TEXT_MAX = 280;
 const SHARE_URL_MAX = 512;
-const httpsLink = (url: unknown): url is string =>
-  typeof url === "string" &&
-  /^https:\/\/[^\s\p{Cc}]+$/u.test(url) &&
-  new TextEncoder().encode(url).length <= SHARE_URL_MAX;
+/** Within the byte limit, with no space, control or invisible format
+ * character (a zero-width space would make two links look alike). */
+const plainText = (url: string): boolean =>
+  !/[\s\p{Cc}\p{Cf}]/u.test(url) && new TextEncoder().encode(url).length <= SHARE_URL_MAX;
 
-/** One mail address, then optional fields (`?subject=…`), within the same
- * byte limit as a link. */
-const mailLink = (url: unknown): url is string =>
-  typeof url === "string" &&
-  /^mailto:[^\s\p{Cc}@,;?#/]+@[^\s\p{Cc}@,;?#/]+(\?[^\s\p{Cc}]*)?$/u.test(url) &&
-  new TextEncoder().encode(url).length <= SHARE_URL_MAX;
+/** An https link to the place it names: no user part, so
+ * `https://a.example@b.example/` (which opens b.example) is refused. */
+const httpsLink = (url: unknown): url is string => {
+  if (typeof url !== "string" || !url.startsWith("https://") || !plainText(url)) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && parsed.hostname !== "" && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+};
+
+/** The fields a feedback mail may carry: a subject on one line, and a body,
+ * which may break lines. A recipient field (to, cc, bcc) would add a second
+ * address, and any other header is not the host's to set. */
+const MAIL_FIELDS = new Set(["subject", "body"]);
+
+/** One mail address, spelled plainly (no `%` escape, so no hidden second
+ * address), then optional subject and body, within the link byte limit. */
+const mailLink = (url: unknown): url is string => {
+  if (typeof url !== "string" || !plainText(url)) return false;
+  const match = /^mailto:[^@,;?#/%<>]+@[^@,;?#/%<>]+(?:\?([^#]*))?$/u.exec(url);
+  if (!match) return false;
+  for (const field of (match[1] ?? "").split("&").filter(Boolean)) {
+    const equals = field.indexOf("=");
+    const [rawName, rawValue] = equals < 0 ? [field, ""] : [field.slice(0, equals), field.slice(equals + 1)];
+    let name: string, value: string;
+    try {
+      name = decodeURIComponent(rawName).toLowerCase();
+      value = decodeURIComponent(rawValue);
+    } catch {
+      return false;
+    }
+    if (!MAIL_FIELDS.has(name)) return false;
+    // a line break in the subject could start a header of its own
+    if (name === "subject" && /\p{Cc}/u.test(value)) return false;
+  }
+  return true;
+};
 
 function usableThanksCard(card: unknown): boolean {
   if (card === undefined || card === false) return true;
@@ -190,7 +223,7 @@ export function validateHostContent(
     );
   if (feedback !== undefined && !httpsLink(feedback) && !mailLink(feedback))
     throw new Error(
-      `A host's feedback is an https link or a mailto with one address, spelled so, at most ${SHARE_URL_MAX} bytes`,
+      `A host's feedback is an https link with no user part, or a mailto with one plainly spelled address and at most a subject and a body; spelled so, no space or invisible character, at most ${SHARE_URL_MAX} bytes`,
     );
   if (welcome?.note !== undefined && !namesItself(welcome.note))
     throw new Error("A host's welcome note starts with a `# Title` line and has no frontmatter");

@@ -84,7 +84,8 @@ export interface HostWords {
   dockRow?: { label?: string; detail?: string } | null;
   /** What the About pane says. A string is one paragraph in place of Rotli's
    * sentences, website link and feedback link; null or empty drops them. The
-   * version row and the third-party credits stay either way. */
+   * version row, the third-party credits and a host's own `feedback` link
+   * stay either way. */
   aboutBody?: string | null;
 }
 

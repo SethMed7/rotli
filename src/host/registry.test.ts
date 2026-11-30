@@ -278,6 +278,8 @@ test("a thank-you card a host can't show or share is refused at registration", (
     { repoUrl: "https://github.com@evil.com/sample" },
     { repoUrl: "https://evil.com@github.com/sample" },
     { repoUrl: "https://github.com:8443/sample" },
+    { repoUrl: "https://user@github.com/sample" },
+    { share: { text: share.text, url: "https://legit.example@evil.example/share" } },
     { body: 3 },
     { share: { text: "", url: share.url } },
     { share: { text: "x".repeat(281), url: share.url } },
@@ -341,6 +343,28 @@ test("a host's feedback goes to an https link or one mail address, else registra
     "mailto:fe edback@example.com",
     "mailto:?subject=Hello",
     `mailto:feedback@example.com?subject=${"x".repeat(500)}`,
+    // a second recipient, however it is spelled, or a header that isn't one
+    "mailto:feedback@example.com?to=other@example.com",
+    "mailto:feedback@example.com?cc=other@example.com",
+    "mailto:feedback@example.com?BCC=other@example.com",
+    "mailto:feedback@example.com?subject=Hi&to=other@example.com",
+    "mailto:feedback@example.com?%74o=other@example.com",
+    "mailto:feedback@example.com?reply-to=other@example.com",
+    "mailto:a%2Cb@example.com",
+    "mailto:<feedback@example.com>",
+    "mailto:feedback@example.com#part",
+    "mailto:feedback@example.com?subject=Hi%0D%0ABcc:%20other@example.com",
+    "mailto:feedback@example.com?subject=%E0%A4%A",
+    "mailto:feedback@example.com?subject=a=b%0ABcc:%20other@example.com",
+    // a link that names another place than the one it opens, or hides a character
+    "https://user:pass@example.com/feedback",
+    "https://legit.example@evil.example/feedback",
+    "https://exam\u200Bple.com/feedback",
+    "mailto:feed\u200Bback@example.com",
   ])
     expect(() => createHostRegistry().register({ feedback } as unknown as AppHost)).toThrow("feedback");
+  // a mail body may break lines; a subject may not
+  expect(() =>
+    createHostRegistry().register({ feedback: "mailto:feedback@example.com?subject=Hi&body=One%0D%0ATwo" }),
+  ).not.toThrow();
 });

@@ -1359,7 +1359,8 @@ registerHost({
   the whole row goes. With no `thanksCard` at all, a host's card is the
   heading, the thank-you banner, "Take the tour" and "Start now".
 - **`repoUrl`** is a `https://github.com/…` link, because the button wears
-  GitHub's mark. Its label is "Star <productName> on GitHub".
+  GitHub's mark. Like `share`'s link it has no user part, space or invisible
+  character. Its label is "Star <productName> on GitHub".
 - **`share`** is one line and one https link, with the Mac share sheet's
   limits (`share_sheet.rs`): 1 to 280 characters, trimmed, and a link of at
   most 512 bytes. The share sheet and the browser's sheet carry both (the
@@ -1395,11 +1396,15 @@ shows. A host gives its own target, or none, with one field:
 registerHost({ feedback: "mailto:feedback@example.com?subject=Example%20Host" });
 ```
 
-- **What it can be.** An https link, or a mailto with exactly one address and
-  optional fields after `?`. Either is spelled so (lower-case scheme), has no
-  space or control character, and is at most 512 bytes, the rules the thank-you
-  card's links follow. Anything else throws at registration. Rust's `open_url`
-  opens both schemes.
+- **What it can be.** An https link with no user part (so
+  `https://a.example@b.example/`, which opens b.example, is refused), or a
+  mailto with exactly one address. The address has no `%` escape, `,`, `;` or
+  `<>`, and the only fields after `?` are `subject` (one line) and `body`
+  (which may break lines); `to`, `cc`, `bcc` and every other header are
+  refused, however they are escaped. Either shape is spelled so (lower-case
+  scheme), has no space, control or invisible format character, and is at most
+  512 bytes. Anything else throws at registration. Rust's `open_url` is looser
+  (http, any case, any mailto), so registration is the gate that matters.
 - **Absent** means no lane: no sidebar button, no switch for it in Settings ›
   Appearance, no "Send feedback" action, no link in About. This was every
   host's behaviour before the field existed.
