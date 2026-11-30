@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.8] - 2026-11-29
+
 ### Changed
 
 - **Large tool calls in Claude sessions are delivered in smaller pieces.** A

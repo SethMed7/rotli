@@ -1,4 +1,21 @@
 {
+  "1.9.8": [
+    {
+      "title": "Opening during setup waits",
+      "body": "If rotli open, a rotli:// link or a file from Finder arrives while setup is on screen, it now opens after setup instead of getting lost.",
+      "platform": "mac"
+    },
+    {
+      "title": "It opens in the vault you chose",
+      "body": "A request sent while setup is switching or copying vaults waits for the switch to finish. If the switch fails, Rotli keeps the request for later.",
+      "platform": "mac"
+    },
+    {
+      "title": "Long Claude writes travel lighter",
+      "body": "When Claude sends a long note through a chat tool, Rotli now passes it to the window in small pieces. It still arrives complete and in order.",
+      "platform": "mac"
+    }
+  ],
   "1.9.7": [
     {
       "title": "Boards keep every stroke",
