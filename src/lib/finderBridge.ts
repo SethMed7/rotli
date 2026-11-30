@@ -5,7 +5,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
-import type { CorpusListPayload } from "./tauri";
+import { type CorpusListPayload, isTauri, type WorkspaceOpenRequest } from "./tauri";
 
 /** A folder window's listing: the ONE folder opened from Finder it shows
  * (corpus_raw.rs). Every id comes back prefixed with that folder's mount. */
@@ -78,4 +78,11 @@ export function finderQuickActionStatus(): Promise<QuickActionStatus> {
 /** Add or remove the Quick Action (writes ~/Library/Services) — Settings only. */
 export function finderQuickActionSet(installed: boolean): Promise<QuickActionStatus> {
   return invoke<QuickActionStatus>("finder_quick_action_set", { installed });
+}
+
+/** Queue a taken request again, after a setup vault switch that didn't happen;
+ * a newer one already in the mailbox stays (open_requests.rs). */
+export function workspaceReturnOpenRequest(request: WorkspaceOpenRequest): Promise<void> {
+  if (!isTauri()) return Promise.resolve();
+  return invoke<void>("workspace_return_open_request", { request });
 }

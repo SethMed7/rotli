@@ -5,11 +5,8 @@
 // opens once setup ends, or goes back on disk if the vault didn't move
 // (docs/architecture/agent-workspace.md).
 
-import {
-  type WorkspaceOpenRequest,
-  workspaceReturnOpenRequest,
-  workspaceTakeOpenRequest,
-} from "../lib/tauri";
+import { workspaceReturnOpenRequest } from "../lib/finderBridge";
+import { type WorkspaceOpenRequest, workspaceTakeOpenRequest } from "../lib/tauri";
 
 type Deliver = (request: WorkspaceOpenRequest) => void | Promise<void>;
 type Take = () => Promise<WorkspaceOpenRequest | null>;

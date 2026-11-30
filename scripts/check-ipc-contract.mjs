@@ -14,7 +14,7 @@ function rustCode(source) {
     (token) => (token.startsWith("/") ? " " : token.startsWith("'") ? "' '" : '""'),
   );
 }
-const channelUsers = readdirSync(join(root, "src-tauri/src"), { recursive: true })
+const channelUsers = readdirSync(join(root, "src-tauri/src"), { recursive: true, encoding: "utf8" })
   .filter((name) => name.endsWith(".rs"))
   .map((name) => `src-tauri/src/${name}`)
   .filter(
