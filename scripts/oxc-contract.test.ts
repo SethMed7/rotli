@@ -62,8 +62,7 @@ describe("Oxc executable contracts", () => {
         source,
         [
           'import self from "./fixture.tsx";',
-          "// @ts-ignore",
-          "export const typed: number = 1;",
+          "export const loose: any = 1;",
           "export const pi = 3.1415;",
           'document.cookie = "a=b";',
           "export const Shout = () => <button onClick={() => self}>x</button>;",
@@ -80,7 +79,7 @@ describe("Oxc executable contracts", () => {
       const said = `${result.stdout}\n${result.stderr}`;
       expect(result.exitCode).not.toBe(0);
       for (const rule of [
-        "typescript(ban-ts-comment)",
+        "typescript(no-explicit-any)",
         "import(default)",
         "oxc(approx-constant)",
         "unicorn(no-document-cookie)",
