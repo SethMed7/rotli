@@ -94,6 +94,29 @@ Settings; once switched, **Switch back** returns to the default feed. While a
 check runs the button stays focused and inert; a failed check says so and
 leaves the choice as it is.
 
+## Rehearsing a channel
+
+`scripts/rehearsal/tauri.rehearsal.conf.json` is a template overlay for a
+rehearsal build: a throwaway bundle ID, a placeholder updater public key, and
+`example.invalid` feeds for both the default feed and a channel. To use it,
+copy it outside the repository, replace the key with the public half of a
+throwaway pair (`bun run tauri signer generate -w <scratch path>`), point the
+feeds at a test server, and pass it with `--config`.
+
+- **There is no runtime override.** No environment variable or setting changes
+  a feed in a built app.
+- **`scripts/release.sh` refuses** before it builds or signs anything when
+  rehearsal settings could be in effect (`scripts/release-guard.ts`): `TAURI_CONFIG` set, a
+  `tauri.<platform>.conf.json` Tauri would merge, an identity other than
+  `com.rotli.app`, a rehearsal or missing updater key, updater endpoints or a
+  channel that differ from the pinned snapshot, or any `example.invalid`
+  address.
+- **Where a rehearsal reaches the updater.** The throwaway identity keeps a
+  rehearsal from sharing the installed app's support folder. A line that
+  registers the updater only for `com.rotli.app` therefore registers none in
+  a rehearsal build; there, a rehearsal proves the card and consent, not the
+  download.
+
 ## What the tests prove, and what they can't
 
 - `src/lib/updateChannel.test.ts` and `update_channel.rs`'s tests: no request

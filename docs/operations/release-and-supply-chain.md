@@ -248,7 +248,8 @@ revocation, replacement, and already-shipped client behavior are understood.
   are documented.
 - A channel manifest is signed and cannot redirect to an unsigned artifact.
 - A build may carry one opt-in alternate update channel, read only after the
-  person says yes ([`update-channels.md`](update-channels.md)).
+  person says yes; rehearsal builds use a `--config` overlay that
+  `scripts/release.sh` refuses ([`update-channels.md`](update-channels.md)).
 - Rollback normally means a new signed superseding release. Serving an older
   binary requires proof that its persistent formats remain downgrade-safe.
 - Emergency security releases may shorten review time but do not skip clean
