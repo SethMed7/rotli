@@ -214,9 +214,7 @@ export function createHostRegistry(): HostRegistry {
       // copied before it is checked, so the checked card is the kept one
       const kept =
         next.thanksCard === undefined ? next : { ...next, thanksCard: frozenThanksCard(next.thanksCard) };
-      validateHostContent(kept, (text) =>
-        text.replaceAll(DEFAULT_PRODUCT_NAME, next.words?.productName ?? DEFAULT_PRODUCT_NAME),
-      );
+      validateHostContent(kept, (text) => text.replaceAll(DEFAULT_PRODUCT_NAME, productName(next)));
       host = Object.freeze({
         ...kept,
         settingsPanes: Object.freeze([...(next.settingsPanes ?? [])]),

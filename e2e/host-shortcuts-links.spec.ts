@@ -252,6 +252,52 @@ test.describe("another app's build, under a host", () => {
     await expectNoSystemShortcut(page.locator(".sidebar").first(), chords, "the sidebar");
   });
 
+  test("a host's feedback target opens, as given, from the sidebar, the palette and About", async ({
+    page,
+  }) => {
+    // window.open is how the browser twin opens a link (lib/tauri openUrl)
+    await page.addInitScript(() => {
+      const opened: string[] = [];
+      Object.assign(window, { opened });
+      window.open = (url?: string | URL) => {
+        opened.push(String(url));
+        return null;
+      };
+    });
+    const target = "mailto:feedback@example.com?subject=Example%20Host";
+    const opened = () => page.evaluate(() => (window as unknown as { opened: string[] }).opened);
+    await gotoExampleHost(page, "/?feedback=mail");
+
+    const button = page.getByRole("button", { name: "Feedback", exact: true });
+    await expect(button).toHaveAttribute("title", "Send feedback — opens your mail app");
+    await button.click();
+    await expect.poll(opened).toEqual([target]);
+
+    await openPalette(page, "Send feedback");
+    await page.locator(".prow", { hasText: "Send feedback" }).first().click();
+    await expect.poll(opened).toEqual([target, target]);
+
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await openPane(page, "About Example Host");
+    const link = settings(page).getByRole("link", { name: "Send feedback — opens your mail app" });
+    await expect(link).toHaveAttribute("href", target);
+    await link.click();
+    await expect.poll(opened).toEqual([target, target, target]);
+    await expectNoRotliLink(settings(page), "About");
+
+    // the sidebar's switch for it is offered again, since there is a button
+    await openPane(page, "Appearance");
+    await expect(settings(page).locator(".swt", { hasText: /^Feedback$/ })).toHaveCount(1);
+  });
+
+  test("a host's web feedback target says it opens in the browser", async ({ page }) => {
+    await gotoExampleHost(page, "/?feedback=web");
+    await expect(page.getByRole("button", { name: "Feedback", exact: true })).toHaveAttribute(
+      "title",
+      "Send feedback — opens in your browser",
+    );
+  });
+
   test("a host that only names itself seeds a welcome note with no system-wide chord", async ({ page }) => {
     await gotoExampleHost(page, "/?onboarding&plain&thanks=off");
     await page.getByRole("button", { name: /^Connect Example Sync/ }).click();

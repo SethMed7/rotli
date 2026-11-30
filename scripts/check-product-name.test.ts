@@ -267,6 +267,11 @@ describe("check:product-name — links to Rotli", () => {
     ]);
   });
 
+  test("the feedback lanes' names count as links: each can hand out Rotli's issue", () => {
+    const source = 'import { feedbackTarget, feedbackUrl } from "../lib/feedback";';
+    expect(texts(linksToRotli("src/x.tsx", source))).toEqual(["feedbackTarget", "feedbackUrl"]);
+  });
+
   test("an unlisted link fails, and so does a listed one that is gone or unexplained", () => {
     const found = { "src/x.tsx": linksToRotli("src/x.tsx", card) };
     const listed = {

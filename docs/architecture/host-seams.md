@@ -1175,10 +1175,13 @@ on its first read, so a late registration throws. A host can give:
   credits are attribution for third-party editors the host app ships too
   (Excalidraw, Univer), so no word removes them. The version row and the
   credits' sentence use `productName`, and the version row `version`, where a
-  host gave them.
+  host gave them. A host's own `feedback` link is not part of that body: it
+  shows below the credits whatever `aboutBody` is (see "Feedback").
 - **`aboutGlyph`**: the About row's glyph, where Rotli shows its quokka.
 - **`thanksCard`**: the host's thank-you card after first run, or `false` for
   none (see "The thank-you card").
+- **`feedback`**: where the host's feedback lanes go, an https link or a
+  mailto, or absent for none (see "Feedback").
 - **`welcome`**: `{ note?, lessons? }`, the seed set Rust is given too (see
   "The seed set"). A note that doesn't start with `# Title`, or lessons that
   break the rules, throw at registration.
@@ -1378,9 +1381,41 @@ they show with no host, and never under one. They are the rest state's
 `rotli.co` and "source on GitHub" (all tabs closed), and the three feedback
 lanes, which open an issue on Rotli's repository: the sidebar footer's button
 (with its switch in Settings › Appearance), the "Send feedback" action, and
-About's link when a host gave no `aboutBody`. A host has no seam for feedback
-of its own. About's website link and the third-party credits are unchanged
-(see `aboutBody`).
+About's link when a host gave no `aboutBody`. A host brings its own target for
+those lanes instead (see "Feedback"). About's website link and the
+third-party credits are unchanged (see `aboutBody`).
+
+## Feedback
+
+Standalone Rotli's three feedback lanes open a new issue on Rotli's repository,
+prefilled with the version and the OS family. Under a host that issue never
+shows. A host gives its own target, or none, with one field:
+
+```ts
+registerHost({ feedback: "mailto:feedback@example.com?subject=Example%20Host" });
+```
+
+- **What it can be.** An https link, or a mailto with exactly one address and
+  optional fields after `?`. Either is spelled so (lower-case scheme), has no
+  space or control character, and is at most 512 bytes, the rules the thank-you
+  card's links follow. Anything else throws at registration. Rust's `open_url`
+  opens both schemes.
+- **Absent** means no lane: no sidebar button, no switch for it in Settings ›
+  Appearance, no "Send feedback" action, no link in About. This was every
+  host's behaviour before the field existed.
+- **Given**, the same three lanes standalone has open it exactly as given;
+  Rotli adds no version, OS or anything else. The sidebar button's title and
+  About's link say where it opens: "Send feedback — opens your mail app" for a
+  mailto, "Send feedback — opens in your browser" for a link. About shows the
+  link below the credits whatever `aboutBody` is, without Rotli's note about
+  public issues.
+- **Nowhere else.** The empty pane (all tabs closed) stays without links under
+  a host; standalone shows the site and source there, not feedback.
+
+`feedbackTarget` and `feedbackShown` (`src/lib/feedback.ts`) are the one place
+that answers. `check:product-name` lists `feedbackTarget` as a name that can
+hold Rotli's issue link, so each reader is recorded with how it stays off a
+host's screen.
 
 ## Shortcut lines
 
@@ -1514,8 +1549,6 @@ Keybindings where the build registers none (see "Shortcut lines").
   plain notes folder with Rotli's historical note, which names ⌥Space and ⌥C.
   A host that gives either gets its own note there, or Rotli's without the
   chord.
-- **No seam for a host's feedback link**, so a host has no feedback lane of
-  Rotli's making.
 - **No seam for a host's own windows or pages.** A host plugin can still
   create webviews of its own, and then "Scoping Rotli's commands" applies.
 - **The notes rows of General and Connections** still show when notes are off.

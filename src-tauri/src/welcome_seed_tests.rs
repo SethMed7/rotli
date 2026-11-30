@@ -199,15 +199,43 @@ fn a_welcome_titles_file_name_is_always_a_plain_file() {
     }
 }
 
-/// No two notes of the resolved set share a title or a file name: `seed_welcome`
-/// finds a note by its title, so a welcome note titled like one of Rotli's
-/// lessons would stand in for that lesson, and it would never be written.
-fn resolved_is_distinct(set: &SeedSet) -> bool {
-    let notes: Vec<&Seeded> = std::iter::once(&set.welcome).chain(&set.lessons).collect();
-    let titles: std::collections::HashSet<String> =
-        notes.iter().map(|note| crate::corpus::title_of(&note.body)).collect();
-    let names: std::collections::HashSet<String> = notes.iter().map(|note| note.filename.to_lowercase()).collect();
-    titles.len() == notes.len() && names.len() == notes.len()
+/// One note of a hand-built set, for `SeedSet::is_distinct`'s own cases.
+fn note(filename: &str, body: &str) -> Seeded {
+    Seeded { id: filename.into(), filename: filename.into(), body: body.into(), rotlis: false }
+}
+
+/// A set that is distinct, then each one change that must make it not:
+/// `is_distinct` is what the resolved sets below are checked with, so it has
+/// to catch every way two notes can collide.
+#[test]
+fn is_distinct_catches_every_collision() {
+    let set = |welcome: Seeded, lessons: Vec<Seeded>| SeedSet {
+        own: false,
+        welcome,
+        lessons,
+        map: String::new(),
+        first_note: None,
+    };
+    let start = || note("Start here.md", "# Start here\n");
+    let capture = || note("1 · Capture.md", "# Capture\n");
+    let find = || note("2 · Find.md", "# Find\n");
+    assert!(set(start(), vec![capture(), find()]).is_distinct());
+    assert!(set(start(), vec![]).is_distinct());
+    let collisions = [
+        // two lessons with one title, under different file names
+        ("a lesson's title twice", set(start(), vec![capture(), note("3 · Again.md", "# Capture\n")])),
+        // two lessons whose file names differ only in case
+        ("a file name twice, case aside", set(start(), vec![capture(), note("1 · CAPTURE.md", "# Other\n")])),
+        // the welcome note titled like a lesson
+        ("the welcome note's title on a lesson", set(note("Welcome.md", "# Find\n"), vec![capture(), find()])),
+        // a lesson filed under the welcome note's name
+        ("the welcome note's file name on a lesson", set(start(), vec![capture(), note("start here.md", "# Third\n")])),
+        // the very same lesson twice
+        ("one lesson twice", set(start(), vec![capture(), capture()])),
+    ];
+    for (what, set) in collisions {
+        assert!(!set.is_distinct(), "{what}");
+    }
 }
 
 #[test]
@@ -217,9 +245,9 @@ fn a_welcome_note_titled_like_rotlis_lesson_falls_back_to_rotlis_welcome() {
     assert!(!usable);
     assert_eq!(words.welcome_note, None);
     let set = seed_for(&words);
-    assert!(resolved_is_distinct(&set));
+    assert!(set.is_distinct());
     assert_eq!(crate::corpus::title_of(&set.welcome.body), "Welcome to Example Host");
-    assert!(resolved_is_distinct(&seed_for(&usable_words(hosts_own_set()).0)));
+    assert!(seed_for(&usable_words(hosts_own_set()).0).is_distinct());
 }
 
 #[test]
@@ -228,7 +256,7 @@ fn a_lesson_named_like_the_welcome_notes_file_is_refused() {
     let (words, usable) = usable_words(HostWords { welcome_lessons: Some(lessons), ..hosts_own_set() });
     assert!(!usable);
     assert_eq!(words.welcome_lessons, None);
-    assert!(resolved_is_distinct(&seed_for(&words)));
+    assert!(seed_for(&words).is_distinct());
 }
 
 #[test]

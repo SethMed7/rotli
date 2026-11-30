@@ -303,3 +303,44 @@ test("a checked thank-you card can't be changed afterwards, from outside or thro
   expect(kept).toEqual(asGiven);
   expect([Object.isFrozen(kept), kept && Object.isFrozen(kept.share)]).toEqual([true, true]);
 });
+
+test("a host's feedback goes to an https link or one mail address, else registration refuses it", () => {
+  expect(() => createHostRegistry().register({})).not.toThrow();
+  for (const feedback of [
+    "https://example.com/feedback",
+    "https://example.com/feedback?from=app",
+    "mailto:feedback@example.com",
+    "mailto:feedback@example.com?subject=Sample%20App",
+  ])
+    expect(() => createHostRegistry().register({ feedback })).not.toThrow();
+  // the same shape rules as the card's links: spelled so, no space or control
+  // character, at most 512 bytes; and a mailto names exactly one address
+  for (const feedback of [
+    "",
+    null,
+    false,
+    true,
+    3,
+    {},
+    "http://example.com/feedback",
+    "HTTPS://example.com/feedback",
+    "https://",
+    "https://exa mple.com",
+    "https://example.com/\u0007",
+    "https://example.com/feedback\n",
+    `https://example.com/${"x".repeat(500)}`,
+    "example.com/feedback",
+    "javascript:alert(1)",
+    "file:///etc/passwd",
+    "mailto:",
+    "mailto:feedback",
+    "mailto:@example.com",
+    "mailto:feedback@",
+    "MAILTO:feedback@example.com",
+    "mailto:a@example.com,b@example.com",
+    "mailto:fe edback@example.com",
+    "mailto:?subject=Hello",
+    `mailto:feedback@example.com?subject=${"x".repeat(500)}`,
+  ])
+    expect(() => createHostRegistry().register({ feedback } as unknown as AppHost)).toThrow("feedback");
+});

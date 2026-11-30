@@ -53,6 +53,11 @@ export interface HostContent {
    * (setup then ends as "Start now" does). Absent: a thank-you with no
    * paragraph and no links. */
   thanksCard?: HostThanksCard | false;
+  /** Where the feedback lanes (the sidebar's button, the "Send feedback"
+   * action, About's link) send people: an https link, or a mailto with one
+   * address. Opened as given. Absent: no feedback lane, since Rotli's own
+   * opens an issue on Rotli's repository. */
+  feedback?: string;
   welcome?: HostWelcome;
   whatsNew?: HostWhatsNew;
   /** The name shown for a theme family, by Rotli's family id. The ids, and
@@ -143,6 +148,13 @@ const httpsLink = (url: unknown): url is string =>
   /^https:\/\/[^\s\p{Cc}]+$/u.test(url) &&
   new TextEncoder().encode(url).length <= SHARE_URL_MAX;
 
+/** One mail address, then optional fields (`?subject=…`), within the same
+ * byte limit as a link. */
+const mailLink = (url: unknown): url is string =>
+  typeof url === "string" &&
+  /^mailto:[^\s\p{Cc}@,;?#/]+@[^\s\p{Cc}@,;?#/]+(\?[^\s\p{Cc}]*)?$/u.test(url) &&
+  new TextEncoder().encode(url).length <= SHARE_URL_MAX;
+
 function usableThanksCard(card: unknown): boolean {
   if (card === undefined || card === false) return true;
   if (typeof card !== "object" || card === null) return false;
@@ -171,10 +183,14 @@ export function validateHostContent(
   host: HostContent,
   inName: (text: string) => string = (text) => text,
 ): void {
-  const { welcome, whatsNew, themeFamilyNames, thanksCard } = host;
+  const { welcome, whatsNew, themeFamilyNames, thanksCard, feedback } = host;
   if (!usableThanksCard(thanksCard))
     throw new Error(
       `A host's thank-you card is false or { body?, repoUrl? (starting https://github.com/, spelled so), share?: { text (1–${SHARE_TEXT_MAX} characters), url (https) } }`,
+    );
+  if (feedback !== undefined && !httpsLink(feedback) && !mailLink(feedback))
+    throw new Error(
+      `A host's feedback is an https link or a mailto with one address, spelled so, at most ${SHARE_URL_MAX} bytes`,
     );
   if (welcome?.note !== undefined && !namesItself(welcome.note))
     throw new Error("A host's welcome note starts with a `# Title` line and has no frontmatter");
