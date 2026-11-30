@@ -1,7 +1,8 @@
 // A synthetic host for host-identity.spec.ts and the review captures. It is
 // the page's entry in place of main.tsx, as a host build's own entry is: its
-// name, a starting theme family, no quokka and a mark of its own. Nothing here
-// names a real product.
+// name, a starting theme family, no buddy to start with (the quokka and a
+// buddy of its own on offer) and a mark of its own. Nothing here names a real
+// product.
 
 import { createElement as h } from "react";
 
@@ -28,6 +29,14 @@ const ExampleMark = ({ size = 16 }: { size?: number }) =>
     "svg",
     { width: size, height: size, viewBox: "0 0 16 16", "data-host-mark": "", "aria-hidden": "true" },
     h("circle", { cx: 8, cy: 8, r: 6, fill: "none", stroke: "currentColor", strokeWidth: 2 }),
+  );
+
+/** A plain dot: the host's own buddy, drawn where Rotli draws its quokka. */
+const ExampleBuddy = ({ name, size = 40 }: { name: string; size?: number }) =>
+  h(
+    "svg",
+    { width: size, height: size, viewBox: "0 0 16 16", "data-host-buddy": name, "aria-hidden": "true" },
+    h("circle", { cx: 8, cy: 8, r: 5, fill: "currentColor" }),
   );
 
 /** `?seed`: the host's own notes for a new vault (host-seams.md, "The seed set"). */
@@ -74,7 +83,7 @@ registerHost({
         thanksCard: thanks === "off" ? false : thanks === "repo" ? { repoUrl: THANKS.repoUrl } : THANKS,
       }),
   themeFamily: "ocean",
-  mascot: "none",
+  buddy: { default: "none", extra: [{ id: "example-dot", name: "Dot", Character: ExampleBuddy }] },
   productMark: ExampleMark,
   aboutGlyph: ExampleMark,
   // `?plain` or `?gated` adds the host's own first run (host-first-run.fixture.ts)

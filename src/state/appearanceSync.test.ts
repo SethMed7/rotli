@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { useBindingsStore } from "../keys/bindings";
 import { startAppearanceBroadcast } from "./appearanceSync";
+import { activeBuddy, applyBuddyBroadcast, useBuddy } from "./buddy";
 import { DEFAULT_NOTE_STYLE, useNoteStyleStore } from "./noteStyle";
 import { appearanceBroadcast, applyAppearanceBroadcast } from "./persist";
 import { useUiStore } from "./ui";
@@ -43,6 +44,21 @@ describe("startAppearanceBroadcast", () => {
     useUiStore.setState({ sidebarWidth: 999 } as never); // not part of the payload
     expect(emits).toBe(1);
     stop();
+  });
+
+  test("a buddy pick reaches the other windows, which show it", () => {
+    const sent: string[] = [];
+    const stop = startAppearanceBroadcast((payload) => sent.push(payload.app));
+    useBuddy.getState().choose("none");
+    stop();
+    expect(sent).toHaveLength(2);
+    useBuddy.setState({ saved: undefined, finishedFirstRun: true });
+    expect(activeBuddy(null)).toBe("quokka");
+    applyBuddyBroadcast(sent[1]!);
+    expect(activeBuddy(null)).toBe("none");
+    applyBuddyBroadcast("{ not json");
+    expect(activeBuddy(null)).toBe("none");
+    useBuddy.setState({ saved: undefined, finishedFirstRun: false });
   });
 
   test("after unsubscribe no store write reaches the emitter", () => {

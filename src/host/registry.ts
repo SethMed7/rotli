@@ -2,9 +2,10 @@
 // exactly as it always has. A host build registers once, from a module its
 // own entry imports before Rotli's `src/main.tsx`, and adds Settings panes
 // and blocks, orders the nav, says whether notes are part of the app and
-// whether Rotli's pane heads keep their quokka, and supplies its own name and
-// wording where Rotli's would read wrong. The registry locks on its first
-// read, so what the app rendered with never changes under it.
+// whether Rotli's pane heads keep their quokka, offers its own buddies, and
+// supplies its own name and wording where Rotli's would read wrong. The
+// registry locks on its first read, so what the app rendered with never
+// changes under it.
 // docs/architecture/host-seams.md
 
 import type { ComponentType, ReactNode } from "react";
@@ -143,6 +144,42 @@ export interface HostFirstRun {
   themeChoice?: boolean;
 }
 
+/** Rotli's own buddy, offered in every build. */
+export const BUILT_IN_BUDDY = "quokka";
+/** The choice of no buddy at all. */
+export const NO_BUDDY = "none";
+
+/** What Rotli hands a buddy's component: the pose it wants (a quokka pose
+ * name, such as "waving"), the size in pixels and a class. Rotli may also pass
+ * the quokka's own look options, which a host's buddy ignores. */
+export interface HostBuddyProps {
+  name: string;
+  size?: number;
+  className?: string;
+}
+
+/** A buddy a host adds beside Rotli's quokka. */
+export interface HostBuddy {
+  /** Lower-case letters, digits and -, starting with a letter or digit, at
+   * most 40 characters; never "quokka" or "none". Saved in the app settings,
+   * so it never changes once shipped. */
+  id: string;
+  /** The picker's name for it. */
+  name: string;
+  /** Draws the buddy where Rotli draws its quokka. */
+  Character: ComponentType<HostBuddyProps>;
+}
+
+/** The buddies a host offers. */
+export interface HostBuddies {
+  /** The buddy a fresh install starts with: "quokka", "none" or one of
+   * `extra`'s ids. Absent: "quokka". An install that finished first run before
+   * keeps the quokka until the person picks another. */
+  default?: string;
+  /** The host's own buddies, after the quokka in the picker. */
+  extra?: readonly HostBuddy[];
+}
+
 export interface AppHost extends HostContent {
   /** Whether notes are part of this app. False: the window is Settings, with
    * no notes panes and no way back to notes. Default true. */
@@ -161,12 +198,12 @@ export interface AppHost extends HostContent {
   /** The theme family a fresh install, first run, Skip setup and Reset start
    * on: any of Rotli's family ids. Absent, Rotli's own ("warm"). */
   themeFamily?: ThemeFamily;
-  /** Whether Rotli's quokka appears ("quokka", the default) or nowhere
-   * ("none"): the search-field mark, the chat buddy, banners, setup, empty
-   * states, its studio in Appearance and its trails. */
-  mascot?: "quokka" | "none";
+  /** The buddies this build offers and the one a fresh install starts with.
+   * Absent: Rotli's quokka, as standalone. */
+  buddy?: HostBuddies;
   /** The host's own mark, where Rotli shows its quokka mark (the titlebar's
-   * home mark, the search field). With no mascot and no mark, nothing. */
+   * home mark, the search field). With another buddy or none, and no mark,
+   * nothing. */
   productMark?: HostGlyph;
   firstRun?: HostFirstRun;
 }
@@ -209,8 +246,7 @@ export function createHostRegistry(): HostRegistry {
       validateFirstRun(next.firstRun);
       if (next.productMark !== undefined && typeof next.productMark !== "function")
         throw new Error("A host's product mark is a component that takes a size");
-      if (next.mascot !== undefined && next.mascot !== "quokka" && next.mascot !== "none")
-        throw new Error('A host\'s mascot is "quokka" or "none"');
+      validateBuddies(next.buddy);
       // copied before it is checked, so the checked card is the kept one
       const kept =
         next.thanksCard === undefined ? next : { ...next, thanksCard: frozenThanksCard(next.thanksCard) };
@@ -221,6 +257,9 @@ export function createHostRegistry(): HostRegistry {
         ...kept,
         settingsPanes: Object.freeze([...(next.settingsPanes ?? [])]),
         paneBlocks: Object.freeze([...blocks]),
+        ...(next.buddy === undefined
+          ? {}
+          : { buddy: Object.freeze({ ...next.buddy, extra: Object.freeze([...(next.buddy.extra ?? [])]) }) }),
       });
     },
     read() {
@@ -228,6 +267,29 @@ export function createHostRegistry(): HostRegistry {
       return host;
     },
   };
+}
+
+const BUDDY_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/** Throws when a host's buddies can't be offered. */
+function validateBuddies(buddy: HostBuddies | undefined): void {
+  if (buddy === undefined) return;
+  const extra = buddy.extra ?? [];
+  for (const { id, name, Character } of extra) {
+    if (typeof id !== "string" || !BUDDY_ID.test(id))
+      throw new Error("A host's buddy id is lower-case letters, digits and -, at most 40 characters");
+    if (id === BUILT_IN_BUDDY || id === NO_BUDDY) throw new Error(`A host's buddy can't take the id "${id}"`);
+    if (typeof name !== "string" || !name.trim()) throw new Error(`A host's buddy needs a name: ${id}`);
+    if (typeof Character !== "function") throw new Error(`A host's buddy needs a Character component: ${id}`);
+  }
+  const ids = extra.map((entry) => entry.id);
+  if (new Set(ids).size !== ids.length) throw new Error("A host's buddies need unique ids");
+  if (
+    buddy.default !== undefined &&
+    buddy.default !== NO_BUDDY &&
+    !buddyIds({ buddy }).includes(buddy.default)
+  )
+    throw new Error(`A host's default buddy is "${NO_BUDDY}" or a buddy it offers: ${String(buddy.default)}`);
 }
 
 /** Throws when a host's first run can't be followed. */
@@ -301,9 +363,24 @@ export function hostThemeFamily(host: AppHost | null = appHost()): ThemeFamily |
   return host?.themeFamily ?? null;
 }
 
-/** Whether Rotli's quokka appears anywhere in this build. */
-export function mascotShown(host: AppHost | null = appHost()): boolean {
-  return host?.mascot !== "none";
+/** Every buddy id this build offers: the quokka, then the host's own. */
+export function buddyIds(host: AppHost | null = appHost()): readonly string[] {
+  return [BUILT_IN_BUDDY, ...(host?.buddy?.extra ?? []).map((entry) => entry.id)];
+}
+
+/** The host's own buddies, in its order. */
+export function hostBuddies(host: AppHost | null = appHost()): readonly HostBuddy[] {
+  return host?.buddy?.extra ?? [];
+}
+
+/** The buddy a fresh install starts with: the quokka unless a host names another. */
+export function hostBuddyDefault(host: AppHost | null = appHost()): string {
+  return host?.buddy?.default ?? BUILT_IN_BUDDY;
+}
+
+/** Whether Settings › Appearance offers the buddy picker: only under a host. */
+export function buddyPickerShown(host: AppHost | null = appHost()): boolean {
+  return host !== null;
 }
 
 /** The host's own mark, where Rotli shows its quokka mark; null for none. */

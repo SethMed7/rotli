@@ -69,4 +69,6 @@ export const APP_SETTINGS_KEYS = new Set([
   "graphLibrarianLinks",
   // Hand to AI opens in the mode chosen last (state/handToAiMode.ts).
   "handToAiMode",
+  // The buddy chosen in Appearance under a host (state/buddy.ts); absent by default.
+  "buddy",
 ]);

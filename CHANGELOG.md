@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Host builds offer buddies, and people pick one.** For apps built on
+  Rotli's shell: `registerHost({ buddy: { default, extra } })` adds the host's
+  own buddies beside the quokka and names the one a fresh install starts with
+  (it replaces `mascot`; `mascot: "none"` is now `buddy: { default: "none" }`).
+  Under a host, Settings › Appearance › Buddy picks None, Quokka or one of the
+  host's, and the choice is saved on this Mac. An install that finished setup
+  before keeps its quokka until someone picks. Standalone Rotli is unchanged:
+  the quokka, and no new setting.
+
 - **Host builds bring their own thank-you card, or none.** For apps built on
   Rotli's shell: `registerHost({ thanksCard })` gives the card after setup its
   paragraph, its GitHub repository and its share line and link, each shown only

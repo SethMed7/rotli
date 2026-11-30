@@ -508,8 +508,8 @@
   height: 100%;
   display: block;
 }
-/* a host's own mark, where a host with no mascot puts it in the quokka mark's
-   place (docs/architecture/host-seams.md); sized and tinted the same way */
+/* a host's own mark, in the quokka mark's place when the quokka isn't the
+   buddy (docs/architecture/host-seams.md); sized and tinted the same way */
 .host-product-mark {
   display: inline-flex;
   flex: 0 0 auto;
@@ -1757,7 +1757,8 @@
 }
 .appearance-mode-card,
 .famcard,
-.navigator-choice {
+.navigator-choice,
+.buddy-choice {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -1768,12 +1769,14 @@
 }
 .appearance-mode-card:hover,
 .famcard:hover,
-.navigator-choice:hover {
+.navigator-choice:hover,
+.buddy-choice:hover {
   background: var(--hov);
 }
 .appearance-mode-card.sel,
 .famcard.sel,
-.navigator-choice.sel {
+.navigator-choice.sel,
+.buddy-choice.sel {
   border-color: color-mix(in srgb, var(--accent-text) 52%, var(--border));
   background: var(--selected-bg);
 }
@@ -2162,6 +2165,20 @@
 .quokka-expression-strip small {
   color: var(--text-muted);
   font-size: 9.5px;
+}
+.buddy-picker {
+  display: flex;
+  max-width: 640px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.buddy-choice {
+  min-width: 96px;
+  padding: 8px 14px;
+  border-radius: var(--r-card);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: var(--wght-label);
 }
 .navigator-picker {
   display: grid;

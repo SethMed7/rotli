@@ -19,7 +19,10 @@ import {
   hostThemeFamily,
   hostVersion,
   inlineName,
-  mascotShown,
+  buddyIds,
+  buddyPickerShown,
+  hostBuddies,
+  hostBuddyDefault,
   navFootLabel,
   notesOn,
   notesSectionTag,
@@ -170,7 +173,9 @@ test("standalone Rotli keeps its wordmark, its theme family and its quokka", () 
   expect(inlineName()).toBe("rotli");
   expect(DEFAULT_INLINE_NAME).toBe("rotli");
   expect(hostThemeFamily()).toBeNull();
-  expect(mascotShown()).toBe(true);
+  expect(buddyIds()).toEqual(["quokka"]);
+  expect(hostBuddyDefault()).toBe("quokka");
+  expect(buddyPickerShown()).toBe(false);
   expect(productMark()).toBeNull();
 });
 
@@ -180,20 +185,64 @@ test("a host's name stands in for the wordmark, unless it gives its own", () => 
   expect(inlineName({})).toBe("rotli");
 });
 
-test("a host picks the starting theme family and can retire the quokka for its own mark", () => {
+test("a host picks the starting theme family, its buddies and its default, and its own mark", () => {
   const mark = () => null;
-  const host: AppHost = { themeFamily: "ocean", mascot: "none", productMark: mark };
+  const Otter = () => null;
+  const host: AppHost = {
+    themeFamily: "ocean",
+    buddy: { default: "none", extra: [{ id: "otter", name: "Otter", Character: Otter }] },
+    productMark: mark,
+  };
   expect(hostThemeFamily(host)).toBe("ocean");
-  expect(mascotShown(host)).toBe(false);
+  expect(buddyIds(host)).toEqual(["quokka", "otter"]);
+  expect(hostBuddies(host).map((entry) => entry.Character)).toEqual([Otter]);
+  expect(hostBuddyDefault(host)).toBe("none");
+  expect(buddyPickerShown(host)).toBe(true);
   expect(productMark(host)).toBe(mark);
-  expect(mascotShown({ mascot: "quokka" })).toBe(true);
+  // a host that names no default starts on the quokka, as standalone does
+  expect(hostBuddyDefault({})).toBe("quokka");
+  expect(buddyPickerShown({})).toBe(true);
 });
 
-test("an unknown theme family or mascot is refused at registration", () => {
+test("an unknown theme family is refused at registration", () => {
   expect(() => createHostRegistry().register({ themeFamily: "neon" as never })).toThrow("theme family");
-  expect(() => createHostRegistry().register({ mascot: "otter" as never })).toThrow("mascot");
   expect(() => createHostRegistry().register({ productMark: "<svg/>" as never })).toThrow("product mark");
-  expect(() => createHostRegistry().register({ themeFamily: "grove", mascot: "none" })).not.toThrow();
+  expect(() =>
+    createHostRegistry().register({ themeFamily: "grove", buddy: { default: "none" } }),
+  ).not.toThrow();
+});
+
+test("a host's buddies are refused when the picker or the saved choice couldn't follow them", () => {
+  const Character = () => null;
+  const buddy = (id: string, name = "Synthetic") => ({ id, name, Character });
+  const refused = (value: NonNullable<AppHost["buddy"]>, message: string) =>
+    expect(() => createHostRegistry().register({ buddy: value })).toThrow(message);
+  refused({ default: "otter" }, "default buddy");
+  refused({ default: "otter", extra: [buddy("heron")] }, "default buddy");
+  refused({ extra: [buddy("otter"), buddy("otter")] }, "unique ids");
+  refused({ extra: [buddy("quokka")] }, '"quokka"');
+  refused({ extra: [buddy("none")] }, '"none"');
+  for (const id of ["", "Otter", "otter friend", "-otter", "otter/1", "o".repeat(41)])
+    refused({ extra: [buddy(id)] }, "buddy id");
+  refused({ extra: [buddy("otter", " ")] }, "needs a name");
+  refused({ extra: [{ id: "otter", name: "Otter", Character: "<svg/>" as never }] }, "Character");
+  for (const ok of [
+    {},
+    { default: "quokka" },
+    { default: "none" },
+    { default: "otter-2", extra: [buddy("otter-2")] },
+  ])
+    expect(() => createHostRegistry().register({ buddy: ok })).not.toThrow();
+});
+
+test("a registered host's buddy list is frozen with it", () => {
+  const registry = createHostRegistry();
+  const extra = [{ id: "otter", name: "Otter", Character: () => null }];
+  registry.register({ buddy: { extra } });
+  extra.push({ id: "heron", name: "Heron", Character: () => null });
+  const host = registry.read();
+  expect(buddyIds(host)).toEqual(["quokka", "otter"]);
+  expect(Object.isFrozen(host?.buddy?.extra)).toBe(true);
 });
 
 test("a host's first run: its order, its steps, blocks and words, and Rotli's own without one", () => {

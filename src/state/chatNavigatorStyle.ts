@@ -1,4 +1,4 @@
-import { mascotShown } from "../host/registry";
+import { quokkaShown } from "./buddy";
 import type { ChatNavigatorStyle } from "./ui";
 
 /** Tesven swaps the quokka trails for its own hexagons (the owner,
@@ -13,23 +13,23 @@ function isTesven(dataTheme: string | undefined): boolean {
   return dataTheme?.startsWith("tesven-") ?? false;
 }
 
-/** A host with no mascot keeps neither quokka trail (docs/architecture/host-seams.md). */
+/** Without the quokka as the buddy, neither quokka trail (docs/architecture/host-seams.md). */
 const PLAIN_CHOICES: readonly ChatNavigatorStyle[] = ["lines", "dots"];
 
 export function navigatorChoices(
   dataTheme: string | undefined,
-  mascot: boolean = mascotShown(),
+  quokka: boolean = quokkaShown(),
 ): readonly ChatNavigatorStyle[] {
   if (isTesven(dataTheme)) return TESVEN_CHOICES;
-  return mascot ? QUOKKA_CHOICES : PLAIN_CHOICES;
+  return quokka ? QUOKKA_CHOICES : PLAIN_CHOICES;
 }
 
 export function resolveNavigatorStyle(
   stored: ChatNavigatorStyle,
   dataTheme: string | undefined,
-  mascot: boolean = mascotShown(),
+  quokka: boolean = quokkaShown(),
 ): ChatNavigatorStyle {
   if (isTesven(dataTheme)) return stored === "paws" || stored === "ears" ? "hexes" : stored;
-  if (!mascot) return stored === "paws" || stored === "ears" || stored === "hexes" ? "lines" : stored;
+  if (!quokka) return stored === "paws" || stored === "ears" || stored === "hexes" ? "lines" : stored;
   return stored === "hexes" ? "paws" : stored;
 }

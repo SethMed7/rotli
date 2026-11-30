@@ -10,6 +10,7 @@ import { parseFronts } from "../lib/sidebarFronts";
 import { parseSidebarLook } from "../lib/sidebarLook";
 import { useAmbient } from "./ambient";
 import { appearanceLookSnapshot, parseAppearanceLook, useAppearanceLook } from "./appearanceLook";
+import { buddySnapshot, hydrateBuddy, useBuddy } from "./buddy";
 import { useFronts } from "./fronts";
 import { useGraphStore } from "./graph";
 import { parseHandToAiMode, useHandToAiMode } from "./handToAiMode";
@@ -36,6 +37,7 @@ export function hydrateAppExtras(appSettings: string): void {
   useHandToAiMode.setState({ mode: parseHandToAiMode(data.handToAiMode) });
   useAppearanceLook.setState(parseAppearanceLook(data));
   useGraphStore.setState({ librarianLinks: data.graphLibrarianLinks !== false });
+  hydrateBuddy(data);
 }
 
 /** The extras' keys, for the app settings file. */
@@ -51,6 +53,7 @@ export function appExtrasSnapshot(): {
   themeCyclePicks: unknown;
   outlineImages: unknown;
   graphLibrarianLinks: unknown;
+  buddy: unknown;
 } {
   return {
     ambient: useAmbient.getState().prefs,
@@ -62,6 +65,8 @@ export function appExtrasSnapshot(): {
     handToAiMode: useHandToAiMode.getState().mode,
     ...appearanceLookSnapshot(),
     graphLibrarianLinks: useGraphStore.getState().librarianLinks,
+    // absent until chosen (state/buddy.ts); an unknown id goes back as it came
+    buddy: buddySnapshot(),
   };
 }
 
@@ -79,6 +84,7 @@ export function subscribeAppExtras(save: () => void): () => void {
     usePinnedSites.subscribe((state, prev) => state.sites !== prev.sites && save()),
     // only the Librarian switch, not the session's scope
     useGraphStore.subscribe((state, prev) => state.librarianLinks !== prev.librarianLinks && save()),
+    useBuddy.subscribe((state, prev) => state.saved !== prev.saved && save()),
   ];
   return () => stops.forEach((stop) => stop());
 }
