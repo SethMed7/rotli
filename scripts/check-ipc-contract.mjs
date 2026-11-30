@@ -2,6 +2,35 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = process.cwd();
+
+// Rotli streams to the webview only through EventChannel, which keeps every
+// message small. No other file may name Tauri's channel types.
+const CHANNEL_HOME = "src-tauri/src/event_channel.rs";
+/** Rust with comments dropped and string contents emptied, so that neither can
+ *  pass for code or cut a match short. */
+function rustCode(source) {
+  return source.replace(
+    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|r(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[^'\n]+|[^'\\\n])'/gu,
+    (token) => (token.startsWith("/") ? " " : token.startsWith("'") ? "' '" : '""'),
+  );
+}
+const channelUsers = readdirSync(join(root, "src-tauri/src"), { recursive: true })
+  .filter((name) => name.endsWith(".rs"))
+  .map((name) => `src-tauri/src/${name}`)
+  .filter(
+    (file) =>
+      file !== CHANNEL_HOME &&
+      /\b(?:Channel|JavaScriptChannelId|InvokeResponseBody)\b/.test(
+        rustCode(readFileSync(join(root, file), "utf8")),
+      ),
+  );
+if (channelUsers.length) {
+  console.error(
+    `IPC contract check failed — stream to the webview through EventChannel (${CHANNEL_HOME}), never Tauri's channel:\n${channelUsers.map((file) => `  - ${file}`).join("\n")}`,
+  );
+  process.exit(1);
+}
+
 const rust = readFileSync(join(root, "src-tauri/src/lib.rs"), "utf8");
 const handlerBlock = rust.match(/\.invoke_handler\(tauri::generate_handler!\[([\s\S]*?)\]\)/)?.[1];
 

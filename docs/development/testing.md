@@ -324,6 +324,9 @@ tests are additional verify phases.
   in both directions. Every invoked command must be registered. A registered
   command with no caller in `src/` fails unless it is on `UNCALLED_BASELINE`,
   which may only shrink. Command names must be multi-segment snake_case.
+  Only `src-tauri/src/event_channel.rs` may name Tauri's channel types: a
+  command that streams to the webview takes its `EventChannel`, which keeps
+  every message under 6 KiB as sent and splits or refuses anything larger.
 - `check:web-parity` keeps the native registry and explicit web availability
   inventory exhaustive in both directions; it rejects missing, stale, duplicate,
   invalid, or unexplained decisions and missing implementation/test references.
