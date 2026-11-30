@@ -96,7 +96,9 @@ per support folder (`src-tauri/src/single_instance.rs`).
   instant, and so might a relaunch whose parent is still exiting.
 - **A holder that is gone leaves no lock.** The kernel drops a `flock` when
   its descriptor closes, a crash or `kill -9` included, and Rust opens files
-  close-on-exec, so no child process inherits it. The file stays, unlocked.
+  close-on-exec, so no child process keeps it. A new child's copy can outlast
+  the spawn by a few milliseconds, which a launch's retries wait out. The
+  file stays, unlocked.
 - **Links.** A support folder that is a link is refused (exit 73) before the
   lock writes anything, as the scratch vault refuses it. A link or a file at
   `instance`, or anything but a regular file at `instance/lock`, is set aside

@@ -8,9 +8,10 @@
 //! an exclusive `flock` on `<support>/instance/lock` and keeps it for the
 //! process's life. The kernel drops a `flock` when its descriptor closes, a
 //! crash or `kill -9` included, so a holder that is gone leaves no stale lock;
-//! Rust opens files close-on-exec, so no child process inherits it. A second
-//! process that can't take it runs no launch setup: it nudges the holder and
-//! exits 75 (`ALREADY_RUNNING`).
+//! Rust opens files close-on-exec, so no child process keeps it (a new one's
+//! copy can outlast the spawn by a few milliseconds, which a launch's retries
+//! wait out). A second process that can't take it runs no launch setup: it
+//! nudges the holder and exits 75 (`ALREADY_RUNNING`).
 //!
 //! The nudge is a file the holder watches, `<support>/instance/nudge`: it
 //! carries no request, since `rotli open`'s request already sits in the
