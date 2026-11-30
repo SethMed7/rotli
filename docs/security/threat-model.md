@@ -119,6 +119,12 @@ Updater  ── pinned HTTPS feed + signed artifact + notarized bundle
 Dependencies point inward; no presentation or imported document may choose a
 transport, credential, or filesystem authority directly.
 
+**The `rotli open` mailbox.** The webview can write it in one case:
+`workspace_return_open_request` queues back a request it took before a setup
+vault switch that didn't happen. Rust checks the id and kind as it does a
+`rotli://` link's, never replaces a waiting request, and neither raises the
+window nor nudges. It queues only an open the webview could perform itself.
+
 ## Abuse cases and controls
 
 | Abuse case | Primary controls | Residual risk / owner |
