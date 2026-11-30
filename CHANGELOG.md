@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A build can offer an opt-in update channel.** A build may carry one
+  alternate update channel in its config. Settings › Updates then shows a card
+  for it, and Rotli reads that channel's feed only after you choose Switch;
+  Switch back returns to the default feed. This build carries none, so nothing
+  changes ([update channels](docs/operations/update-channels.md)).
+
 - **Host builds bring their own thank-you card, or none.** For apps built on
   Rotli's shell: `registerHost({ thanksCard })` gives the card after setup its
   paragraph, its GitHub repository and its share line and link, each shown only

@@ -189,6 +189,12 @@ way a compromised loop would.
 | 9c | `share_text` — a short line and one link to the macOS share sheet (2026-10-15, `share_sheet.rs`) | SAFE | an egress-free OS hand-off: Rotli sends nothing over a network; the sheet opens only from the thank-you card's Share click and nothing leaves until the person picks a service in it. Because the webview names the words, the lane is still bounded like `open_url`: at most 280 characters, one https link, and `blocked_for_remote` on both (declared in `gatedEgressSites`). The words are a fixed constant (`SHARE_MESSAGE`, `SITE_URL`) with nothing personal in them |
 | 9b | `pinned_site_*` — a pinned https site in its own persistent child webview (2026-10-01) | SAFE | user click on a pin only; the address is the person's own and passes `blocked_for_remote` and an https-only parser; navigation stays http(s); downloads refused. Unlike 9a its WebKit store persists (one per pin, by random id, macOS 14+), which is the point — the person stays signed in — and is never shared with Rotli's webview, another pin, or a private tab. No capability names the guest. Removing the pin deletes its store |
 
+### Update feeds
+
+| # | Path | Verdict | Enforced by |
+|---|---|---|---|
+| 9d | The opt-in update channel's feed (`update_channel_check` / `update_channel_install`) | SAFE (only when a build carries a channel and the person said yes) | the channel is build config, pinned by `check:security` and absent in this repository; Rust reads its endpoints only for a request naming the build's own channel id, and the webview names it only after a saved yes ([`update-channels.md`](../operations/update-channels.md)); https only, verified with the updater's own key; no vault data is sent |
+
 ### Retrieval — how a model learns what exists
 
 | # | Path | Verdict | Enforced by |

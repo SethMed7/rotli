@@ -7,6 +7,41 @@
         "standaloneIdentifier": "com.rotli.app"
       }
     },
+    "updateChannel": {
+      "sourceOfTruth": "src/lib/updateChannel.ts parseUpdateChannel + chosenFeed ↔ src-tauri/src/update_channel.rs parse_channel + channel_endpoints. Behavioral: two independent implementations, one set of verdicts, so the webview and Rust refuse the same channel configs and read the channel's feed in the same cases. Each case is a merge patch over `channel` (null removes a key).",
+      "value": {
+        "channel": {
+          "id": "example",
+          "title": "Example channel",
+          "body": "Updates for this build come from another channel.",
+          "endpoints": ["https://example.invalid/{{target}}/{{arch}}/latest.json"],
+          "link": { "label": "About this channel", "url": "https://example.invalid/about" }
+        },
+        "accepted": [{}, { "link": null }],
+        "refused": [
+          { "endpoints": ["http://example.invalid/latest.json"] },
+          { "endpoints": [] },
+          { "endpoints": ["https://a.invalid/1", "https://a.invalid/2", "https://a.invalid/3", "https://a.invalid/4", "https://a.invalid/5"] },
+          { "endpoints": ["not a url"] },
+          { "endpoints": "https://example.invalid/latest.json" },
+          { "id": "Has Spaces" },
+          { "id": "-leading" },
+          { "id": "" },
+          { "title": "  " },
+          { "body": 7 },
+          { "link": { "label": "About", "url": "http://example.invalid" } },
+          { "link": { "label": "", "url": "https://example.invalid" } },
+          { "link": "https://example.invalid" }
+        ],
+        "requests": [
+          { "requested": null, "readsChannel": false },
+          { "requested": "example", "readsChannel": true },
+          { "requested": "another", "readsChannel": false },
+          { "requested": "EXAMPLE", "readsChannel": false },
+          { "requested": null, "readsChannel": false }
+        ]
+      }
+    },
     "byteRevisionVector": {
       "sourceOfTruth": "src/lib/contentRevision.ts bytesRevision ↔ src-tauri/src/fsutil.rs revision over raw bytes",
       "value": {

@@ -69,4 +69,6 @@ export const APP_SETTINGS_KEYS = new Set([
   "graphLibrarianLinks",
   // Hand to AI opens in the mode chosen last (state/handToAiMode.ts).
   "handToAiMode",
+  // The person's yes to the build's opt-in update channel (state/updateChannel.ts).
+  "updateChannel",
 ]);

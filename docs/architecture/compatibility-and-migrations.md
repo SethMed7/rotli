@@ -25,6 +25,7 @@ to defaults instead of triggering a content rewrite.
 | Breve runtime/config | Runtime package version and documented boundary | Managed runtime plus user config | Mirror contracts explicitly; do not import across the app/runtime boundary |
 | Rotli CLI JSON | App semantic version only today | Public automation surface | Additive fields are compatible; removals/renames require a versioned transition |
 | `rotli-workspace` MCP | MCP protocol plus app semantic version | Public agent surface | Negotiate only supported protocol versions; tool behavior follows the same compatibility law |
+| Update channel | `plugins.updateChannel` in the Tauri config, and `updateChannel` in `app-settings.json` | Build config plus a machine-local yes | Absent by default; a saved yes for a channel the build doesn't carry is ignored and kept; reading the channel's feed needs both ([`update-channels.md`](../operations/update-channels.md)) |
 | Build identity | Bundle ID read at build time (`src-tauri/src/app_identity.rs`) | Machine-local, keyed by bundle ID | `com.rotli.app` never changes; a host build adds an identifier, renames none, and never reads or writes the standalone app's shared state ([`host-seams.md`](host-seams.md)) |
 | Remote MCP rendezvous | HTTP endpoint and ephemeral envelope | Public transport, non-durable | Stdio/tool schemas remain authoritative; client/device roles and envelope fields evolve additively; relay state is never durable |
 
