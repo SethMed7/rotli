@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before keeps its quokka until someone picks. Standalone Rotli is unchanged:
   the quokka, and no new setting.
 
+- **Host builds can send feedback somewhere of their own.** For apps built on
+  Rotli's shell: `registerHost({ feedback })` takes an https link or a mailto
+  with one address, and the sidebar's Feedback button, the "Send feedback"
+  action and About's link open it as given. Without it a host has no feedback
+  lane, as before. Standalone Rotli still opens a prefilled issue on its
+  repository.
+
 - **Host builds bring their own thank-you card, or none.** For apps built on
   Rotli's shell: `registerHost({ thanksCard })` gives the card after setup its
   paragraph, its GitHub repository and its share line and link, each shown only

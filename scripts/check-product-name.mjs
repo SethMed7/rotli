@@ -179,6 +179,7 @@ const LINK_NAMES = new Set([
   "SHARE_CAPTION",
   "SHARE_MESSAGE",
   "feedbackUrl",
+  "feedbackTarget",
 ]);
 
 /** Every way one source points at Rotli: a URL in its text, or an import of a

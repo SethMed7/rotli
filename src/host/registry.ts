@@ -85,7 +85,8 @@ export interface HostWords {
   dockRow?: { label?: string; detail?: string } | null;
   /** What the About pane says. A string is one paragraph in place of Rotli's
    * sentences, website link and feedback link; null or empty drops them. The
-   * version row and the third-party credits stay either way. */
+   * version row, the third-party credits and a host's own `feedback` link
+   * stay either way. */
   aboutBody?: string | null;
 }
 
@@ -250,9 +251,7 @@ export function createHostRegistry(): HostRegistry {
       // copied before it is checked, so the checked card is the kept one
       const kept =
         next.thanksCard === undefined ? next : { ...next, thanksCard: frozenThanksCard(next.thanksCard) };
-      validateHostContent(kept, (text) =>
-        text.replaceAll(DEFAULT_PRODUCT_NAME, next.words?.productName ?? DEFAULT_PRODUCT_NAME),
-      );
+      validateHostContent(kept, (text) => text.replaceAll(DEFAULT_PRODUCT_NAME, productName(next)));
       host = Object.freeze({
         ...kept,
         settingsPanes: Object.freeze([...(next.settingsPanes ?? [])]),

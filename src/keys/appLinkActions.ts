@@ -3,8 +3,8 @@
 // size ceiling.
 
 import { guideOs } from "../ai/connectorGuides";
-import { productName, rotliLinks } from "../host/registry";
-import { feedbackUrl } from "../lib/feedback";
+import { productName } from "../host/registry";
+import { feedbackShown, feedbackTarget } from "../lib/feedback";
 import { appVersion, openUrl } from "../lib/tauri";
 import { latestHighlights, whatsNewSource } from "../lib/whatsNew";
 import { stopAllSound } from "../services/ambient";
@@ -14,9 +14,9 @@ import { registerAction } from "./registry";
 declare const __APP_VERSION__: string;
 
 export function registerAppLinkActions(): void {
-  // the same prefilled issue as Settings → About Rotli (version + OS only);
-  // it lands on Rotli's repository, so a host has no such action
-  if (rotliLinks())
+  // the same target as Settings → About: Rotli's prefilled issue (version + OS
+  // only), or a host's own target as given; a host with none has no action
+  if (feedbackShown())
     registerAction({
       id: "app.feedback",
       title: "Send feedback",
@@ -24,9 +24,10 @@ export function registerAppLinkActions(): void {
       run: () =>
         void appVersion()
           .catch(() => null)
-          .then((version) =>
-            openUrl(feedbackUrl(version, guideOs(navigator.platform || navigator.userAgent))),
-          ),
+          .then((version) => {
+            const target = feedbackTarget(version, guideOs(navigator.platform || navigator.userAgent));
+            return target ? openUrl(target) : undefined;
+          }),
     });
   // the newest release's highlights again (the card shows once on its own);
   // a host that brings no What's new has neither action (lib/whatsNew.ts)

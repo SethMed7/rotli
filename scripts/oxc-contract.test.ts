@@ -51,6 +51,47 @@ describe("Oxc executable contracts", () => {
     }
   });
 
+  // `plugins` replaces oxlint's default set, so a plugin left out of the list
+  // silently turns its rules off. One rule from each of the six listed
+  // plugins must fire.
+  test("every plugin the root oxlint config lists still runs its rules", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "rotli-oxlint-plugins-"));
+    try {
+      const source = join(directory, "fixture.tsx");
+      await writeFile(
+        source,
+        [
+          'import self from "./fixture.tsx";',
+          "export const loose: any = 1;",
+          "export const pi = 3.1415;",
+          'document.cookie = "a=b";',
+          "export const Shout = () => <button onClick={() => self}>x</button>;",
+          'export const Picture = () => <img src="a.png" />;',
+          "",
+        ].join("\n"),
+      );
+      const result = await run(join(root, "node_modules/oxlint/bin/oxlint"), [
+        "--disable-nested-config",
+        "-c",
+        join(root, ".oxlintrc.json"),
+        source,
+      ]);
+      const said = `${result.stdout}\n${result.stderr}`;
+      expect(result.exitCode).not.toBe(0);
+      for (const rule of [
+        "typescript(no-explicit-any)",
+        "import(default)",
+        "oxc(approx-constant)",
+        "unicorn(no-document-cookie)",
+        "react(button-has-type)",
+        "jsx-a11y(alt-text)",
+      ])
+        expect(said).toContain(rule);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   test("the root oxfmt config controls stdin formatting and import sorting", async () => {
     const result = await run(
       join(root, "node_modules/oxfmt/bin/oxfmt"),
