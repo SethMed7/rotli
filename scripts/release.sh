@@ -17,6 +17,9 @@
 # Usage:
 #   bash scripts/release.sh --authorize=<full-sha>  # owner-approved sign/notarize, no publication
 #   bash scripts/release.sh --authorize=<full-sha> --publish  # separately approved publication
+#   bash scripts/release.sh --authorize=<full-sha> --publish --not-latest  # publish without
+#       making it the releases repo's "latest", so latest.json and Rotli.dmg keep serving
+#       the current latest release (installed apps are not offered this build)
 #   bash scripts/release.sh --check-ci-only  # verify HEAD's hosted CI evidence, then exit
 #   bash scripts/release.sh --check-ci-only=<full-sha>  # diagnose another commit without releasing it
 set -euo pipefail
@@ -39,6 +42,7 @@ RELEASES_REPO="${ROTLI_RELEASES_REPO:-SethMed7/rotli-releases}"
 UPDATER_KEY="${ROTLI_UPDATER_KEY:-$HOME/.rotli-updater.key}"
 ENTITLEMENTS="src-tauri/entitlements.plist"
 PUBLISH=0
+NOT_LATEST=0  # --not-latest: publish without moving the releases repo's "latest" (the update feed)
 LAUNCH=0   # --launch unlocks a major≥1 version (the public 1.0 launch); see the guard below
 REQUIRE_CI=1  # CI evidence is mandatory; --require-ci remains as an explicit/backward-compatible spelling
 AUTHORIZED_COMMIT=""
@@ -48,6 +52,7 @@ for arg in "$@"; do
   case "$arg" in
     --authorize=*)  AUTHORIZED_COMMIT="${arg#*=}" ;;
     --publish)       PUBLISH=1 ;;
+    --not-latest)    NOT_LATEST=1 ;;
     --launch)        LAUNCH=1 ;;
     --require-ci)    REQUIRE_CI=1 ;;
     --check-ci-only) CHECK_CI_ONLY=1 ;;
@@ -382,11 +387,21 @@ if [ "$PUBLISH" -eq 1 ]; then
   git tag "v$VER" "$SOURCE_COMMIT"
   git push origin "v$VER"
 
-  echo "▸ publish → $RELEASES_REPO (tag v$VER)"
+  # "latest" is what every installed app's update feed and the stable Rotli.dmg
+  # link resolve to (releases/latest/download/…), so it is always set
+  # explicitly, never left to GitHub's automatic choice.
+  if [ "$NOT_LATEST" -eq 1 ]; then
+    LATEST_FLAG="--latest=false"
+    echo "▸ publish → $RELEASES_REPO (tag v$VER), NOT marked latest: the feed and Rotli.dmg stay on the current latest"
+  else
+    LATEST_FLAG="--latest"
+    echo "▸ publish → $RELEASES_REPO (tag v$VER), marked latest"
+  fi
   gh release create "v$VER" \
     "$DMG" "$STABLE_DMG" "$DIST/rotli.app.tar.gz" "$DIST/rotli.app.tar.gz.sig" "$DIST/latest.json" \
     "$DIST/release-evidence.json" "$DIST/notary-evidence.json" \
     --repo "$RELEASES_REPO" \
+    "$LATEST_FLAG" \
     --title "rotli $VER" \
     --notes "$NOTES"
   echo "✓ published rotli $VER"
