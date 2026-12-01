@@ -47,6 +47,9 @@ export interface SignedPorts {
   shellHome: string | undefined;
   /** False when nobody is at a terminal to answer. */
   interactive: boolean;
+  /** The folder every account shares (`/Applications`): an app there is the
+   * owner's too, so a rehearsal never installs into it or runs beside one. */
+  sharedApps: string;
   ask(prompt: string): Promise<string>;
   say(line: string): void;
   /** `launchctl list`, read only. */
@@ -62,7 +65,7 @@ const exists = (path: string) => lstatSync(path, { throwIfNoEntry: false }) !== 
 
 /** Every reason not to start, checked before anything is asked or written. */
 export function assertScratchAccount(
-  ports: Pick<SignedPorts, "account" | "shellHome" | "interactive">,
+  ports: Pick<SignedPorts, "account" | "shellHome" | "interactive" | "sharedApps">,
 ): Account {
   const account = ports.account();
   const name = account.name.trim().toLowerCase();
@@ -78,6 +81,18 @@ export function assertScratchAccount(
     refuse(`HOME is not this account's home (${account.home}). Log in as the scratch account itself.`);
   if (exists(join(account.home, "memex-vault")))
     refuse(`${account.home} has a memex-vault; use an account without one.`);
+  // A scratch account has never run Rotli. This holds whatever the uid
+  // numbering or wherever the owner keeps the vault.
+  const support = join(account.home, "Library", "Application Support", STANDALONE_IDENTIFIER);
+  if (exists(support))
+    refuse(`${support} exists: this account has run Rotli before; use a fresh scratch account.`);
+  // Dragging over an app in the shared folder would downgrade the owner's own
+  // copy, which then opens the real vault at their next login.
+  const shared = join(ports.sharedApps, "Rotli.app");
+  if (exists(shared))
+    refuse(
+      `${shared} exists and is shared with the owner's account; move it aside, or use a Mac without it.`,
+    );
   for (const mine of [SIGNED_VAULT, SIGNED_REPORT])
     if (exists(join(account.home, mine)))
       refuse(`${join(account.home, mine)} is left from an earlier run; move it aside first.`);
@@ -236,7 +251,7 @@ export async function runSigned(
 
   try {
     ports.say(
-      `\nStep 1. Install the OLDER signed build for this account, open it, and open the folder ${vault} in place (not a copy). Wait until the three project notes and the welcome note are listed. Don't edit anything.`,
+      `\nStep 1. Copy the OLDER signed build into ~/Applications (make the folder if needed), never /Applications, which the owner's account shares. Open it from there, and open the folder ${vault} in place (not a copy). Wait until the three project notes and the welcome note are listed. Don't edit anything.`,
     );
     const start = "The older build, first open";
     const original = await askVersion(ports, false);
@@ -271,7 +286,7 @@ export async function runSigned(
         {
           title: "The downgrade",
           instructions:
-            "Quit Rotli. Drag the OLDER app over the installed one (Replace), then open it again.",
+            "Quit Rotli. Drag the OLDER app over the one in ~/Applications (Replace), never into /Applications, then open it again.",
           judge: (version) =>
             version === original.answer ? null : `${version} is not the older build, ${original.answer}`,
         },
@@ -351,6 +366,7 @@ export function macPorts(): SignedPorts & { close(): void } {
     }),
     shellHome: process.env.HOME,
     interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
+    sharedApps: "/Applications",
     ask: (prompt) => terminal.question(prompt),
     say: (line) => console.log(line),
     loginItems: () => systemOutput(["/bin/launchctl", "list"]),

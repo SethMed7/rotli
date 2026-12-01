@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
+  constants,
   copyFileSync,
   lstatSync,
   mkdirSync,
@@ -190,7 +191,7 @@ export function copyTree(from: string, to: string): void {
     mkdirSync(to);
     for (const name of readdirSync(from)) copyTree(join(from, name), join(to, name));
   } else {
-    copyFileSync(from, to);
+    copyFileSync(from, to, constants.COPYFILE_EXCL);
     chmodSync(to, stat.mode & 0o777);
   }
 }

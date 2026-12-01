@@ -187,16 +187,20 @@ bun scripts/rehearsal/rehearse.ts --signed
 Log in as a scratch macOS user with a copy of the repository it can read. The
 run refuses unless the account is not `root` and not the Mac's first account
 (uid 501 or lower, the one that holds the real vault), `HOME`
-is that user's own home, the home has no `memex-vault`, nothing is left from an
-earlier run, and a person is at the terminal. It writes the synthetic vault to
+is that user's own home, the home has no `memex-vault` and no
+`~/Library/Application Support/com.rotli.app` (a scratch account has never run
+Rotli), there is no `/Applications/Rotli.app` (that folder is shared with the
+owner's account), nothing is left from an earlier run, and a person is at the
+terminal. It writes the synthetic vault to
 `~/rotli-rehearsal-vault`, then walks the person through four steps, asking
 for the version Settings shows after each:
 
-1. Install the older signed build, and open the vault folder **in place**.
+1. Copy the older signed build into `~/Applications` (never `/Applications`),
+   open it, and open the vault folder **in place**.
 2. Settings › Updates: check, install, relaunch.
 3. The channel card: **Switch**, install, relaunch (`skip` if the build shows
    no card; the report then says the channel was not rehearsed).
-4. Quit, drag the older app over the newer one, open it.
+4. Quit, drag the older app over the one in `~/Applications`, open it.
 
 After each step it snapshots the vault and
 `~/Library/Application Support/com.rotli.app/app-settings.json`, lists Rotli's

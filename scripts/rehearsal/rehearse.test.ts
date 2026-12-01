@@ -27,6 +27,7 @@ import {
   assertRehearsalIdentity,
   assertSelfContained,
   childEnvironment,
+  copyTree,
   createThrowawayRoot,
   readBundle,
   REHEARSAL_ROOT_PREFIX,
@@ -323,6 +324,7 @@ function scripted(answers: (string | (() => string))[], overrides: Partial<Signe
     account: () => ({ name: "rehearsal-scratch", uid: 502, home }),
     shellHome: home,
     interactive: true,
+    sharedApps: join(scratch, "SharedApplications"),
     ask: (prompt) => {
       asked.push(prompt);
       const next = answers.shift();
@@ -371,6 +373,39 @@ describe("a signed rehearsal", () => {
     mkdirSync(join(home, "memex-vault"));
     await expect(runSigned(scripted([]).ports)).rejects.toThrow("has a memex-vault");
     expect(readdirSync(home)).toEqual(["memex-vault"]);
+  });
+
+  test("refuses an account that has run Rotli, and a Mac with Rotli in the shared Applications", async () => {
+    const support = join(home, "Library", "Application Support", "com.rotli.app");
+    mkdirSync(support, { recursive: true });
+    const first = scripted([]);
+    await expect(runSigned(first.ports)).rejects.toThrow("has run Rotli before");
+    expect(first.asked).toEqual([]);
+    rmSync(join(home, "Library"), { recursive: true });
+
+    const shared = join(scratch, "SharedApplications", "Rotli.app");
+    mkdirSync(shared, { recursive: true });
+    const second = scripted([]);
+    await expect(runSigned(second.ports)).rejects.toThrow("shared with the owner's account");
+    expect(second.asked).toEqual([]);
+    expect(readdirSync(home)).toEqual([]);
+  });
+
+  test("tells the person to install into ~/Applications, never /Applications", async () => {
+    const said: string[] = [];
+    const { ports } = scripted([], { say: (line) => void said.push(line) });
+    await runSigned(ports).catch(() => {});
+    expect(said.join("\n")).toContain("into ~/Applications");
+    expect(said.join("\n")).toContain("never /Applications");
+  });
+
+  test("a bundle copy never overwrites a file already there", () => {
+    const from = join(scratch, "from.txt");
+    const to = join(scratch, "to.txt");
+    writeFileSync(from, "new");
+    writeFileSync(to, "kept");
+    expect(() => copyTree(from, to)).toThrow();
+    expect(readFileSync(to, "utf8")).toBe("kept");
   });
 
   test("overwrites nothing an earlier run left", async () => {
