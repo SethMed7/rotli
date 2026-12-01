@@ -93,7 +93,7 @@ stays complete — every `package.json` script must appear in this document):
 | `bun run check:knip` | Dead-weight gate — unreferenced files, exports, and dependencies, plus undeclared imports and binaries (`knip.json`); part of `lint`. Never spell an absolute binary path inside Bun's `$` template shell: knip parses the first token as a binary and resolves it against the **local** filesystem, so a macOS-only path is green on a developer Mac and red on Linux CI. That asymmetry cost #118→#120 a red `main`; resolve the binary through a variable instead, the way `breve-runtime/scripts/chrome-pdf.ts` does |
 | `bun run check:dup` | Advisory duplication miner over `scripts/dup-judgments.json` — run on demand, deliberately not a gate |
 | `bun run build:mac` | Local signed `.app` bundle (predmg clean + `tauri build`) |
-| `bun run release` | `scripts/release.sh` — gate, sign, notarize, staple, publish; only under an explicitly authorized release |
+| `bun run release` | `scripts/release.sh` — gate, sign, notarize, staple, publish; only under an explicitly authorized release. A publish always states whether it becomes the releases repository's "latest" (what the update feed and the stable `Rotli.dmg` link serve): `--publish` marks it latest, `--publish --not-latest` publishes without moving it. Helper releases are never latest. `scripts/release-latest.test.ts` pins both |
 
 `bun run dev:app` may display the production-selected vault as a read-only boot
 fallback, but that fallback never counts as a development selection. Creating
