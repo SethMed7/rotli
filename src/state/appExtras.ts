@@ -11,6 +11,7 @@ import { parseSidebarLook } from "../lib/sidebarLook";
 import { parseUpdateChannelConsent } from "../lib/updateChannel";
 import { useAmbient } from "./ambient";
 import { appearanceLookSnapshot, parseAppearanceLook, useAppearanceLook } from "./appearanceLook";
+import { buddySnapshot, hydrateBuddy, useBuddy } from "./buddy";
 import { useFronts } from "./fronts";
 import { useGraphStore } from "./graph";
 import { parseHandToAiMode, useHandToAiMode } from "./handToAiMode";
@@ -38,6 +39,7 @@ export function hydrateAppExtras(appSettings: string): void {
   useHandToAiMode.setState({ mode: parseHandToAiMode(data.handToAiMode) });
   useAppearanceLook.setState(parseAppearanceLook(data));
   useGraphStore.setState({ librarianLinks: data.graphLibrarianLinks !== false });
+  hydrateBuddy(data);
   useUpdateChannel.setState({ consent: parseUpdateChannelConsent(data.updateChannel) });
 }
 
@@ -54,6 +56,7 @@ export function appExtrasSnapshot(): {
   themeCyclePicks: unknown;
   outlineImages: unknown;
   graphLibrarianLinks: unknown;
+  buddy: unknown;
   updateChannel: unknown;
 } {
   return {
@@ -66,6 +69,8 @@ export function appExtrasSnapshot(): {
     handToAiMode: useHandToAiMode.getState().mode,
     ...appearanceLookSnapshot(),
     graphLibrarianLinks: useGraphStore.getState().librarianLinks,
+    // absent until chosen (state/buddy.ts); an unknown id goes back as it came
+    buddy: buddySnapshot(),
     // absent until the person says yes; JSON drops the undefined
     updateChannel: useUpdateChannel.getState().consent ?? undefined,
   };
@@ -86,6 +91,7 @@ export function subscribeAppExtras(save: () => void): () => void {
     usePinnedSites.subscribe((state, prev) => state.sites !== prev.sites && save()),
     // only the Librarian switch, not the session's scope
     useGraphStore.subscribe((state, prev) => state.librarianLinks !== prev.librarianLinks && save()),
+    useBuddy.subscribe((state, prev) => state.saved !== prev.saved && save()),
   ];
   return () => stops.forEach((stop) => stop());
 }

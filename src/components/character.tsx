@@ -25,7 +25,8 @@ import {
   type QuokkaAccessoryPlacement,
   type QuokkaStyle,
 } from "../brand/quokka";
-import { mascotShown, productMark } from "../host/registry";
+import { BUILT_IN_BUDDY, hostBuddies, NO_BUDDY, productMark } from "../host/registry";
+import { useActiveBuddy } from "../state/buddy";
 import { useDataTheme } from "../state/theme";
 import { useUiStore } from "../state/ui";
 import type {
@@ -194,12 +195,17 @@ function poseAccessoryArt(set: AccessoryCharacterArtSet, pose: CharacterName): A
   return set;
 }
 
-/** A full-body quokka illustration. The caller picks the pose; without an
- * explicit treatment it wears the person's chosen look (Settings → Appearance).
- * A theme lock (brand/quokka.ts quokkaThemeLock) overrides both. A host with
- * no mascot draws nothing here (docs/architecture/host-seams.md). */
+/** The buddy, in the pose the caller picks. The quokka (Rotli's own) wears
+ * the person's chosen look (Settings → Appearance) unless given a treatment,
+ * and a theme lock (brand/quokka.ts quokkaThemeLock) overrides both. A host's
+ * buddy draws itself from the same props; with no buddy, nothing draws
+ * (docs/architecture/host-seams.md, "The look"). */
 export function Character(props: CharacterProps) {
-  return mascotShown() ? <QuokkaCharacter {...props} /> : null;
+  const id = useActiveBuddy();
+  if (id === NO_BUDDY) return null;
+  if (id === BUILT_IN_BUDDY) return <QuokkaCharacter {...props} />;
+  const buddy = hostBuddies().find((entry) => entry.id === id);
+  return buddy ? createElement(buddy.Character, props) : null;
 }
 
 function QuokkaCharacter({
@@ -353,8 +359,9 @@ function QuokkaCharacter({
 /** The compact rotli mark — the upper-body quokka used as the in-app logo
  * (titlebar identity, about). Same currentColor line so it tints with the theme. */
 export function QuokkaMark({ size = 18, className }: { size?: number; className?: string }) {
-  if (!mascotShown()) {
-    // a host with no mascot shows its own mark here, or nothing
+  const quokka = useActiveBuddy() === BUILT_IN_BUDDY;
+  if (!quokka) {
+    // with another buddy or none, a host's own mark stands here, or nothing
     const Mark = productMark();
     return Mark ? (
       <span

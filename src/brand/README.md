@@ -26,6 +26,12 @@ are a flat tile and an ink; the Tesven variant takes Tesven's One Blue field
 and n=5 squircle from Tesven's brand kit and keeps Rotli's own line quokka,
 in white, so it reads as Rotli in Tesven's colours.
 
+The quokka is Rotli's first buddy, and standalone Rotli's only one: its
+product mark stays the quokka mark whatever a host build offers. A host build
+may add buddies of its own and lets the person pick one, or none, in Settings ›
+Appearance (`docs/architecture/host-seams.md`, "The look"); their art lives in
+the host's repository, never in this kit.
+
 The chat buddy may use Line, Cocoa, Fern, Ocean, Iris, Berry, Amber, or a custom
 hue for its body, plus black or white ink. Glasses, a bucket hat, and goggles
 are optional and carry their own custom hue. The buddy is always part of Chat

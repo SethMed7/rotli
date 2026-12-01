@@ -22,7 +22,7 @@ describe("Tesven's navigator trail", () => {
   });
 });
 
-describe("a host with no mascot", () => {
+describe("with no buddy, or a buddy other than the quokka", () => {
   test("offers no quokka trail, and a stored one falls back to the quiet lines", () => {
     for (const theme of ["light", "ocean-dark", undefined]) {
       expect(navigatorChoices(theme, false)).toEqual(["lines", "dots"]);
@@ -33,7 +33,7 @@ describe("a host with no mascot", () => {
     }
   });
 
-  test("a theme family's own hexagon trail stays without the mascot", () => {
+  test("a theme family's own hexagon trail stays without the quokka", () => {
     for (const theme of ["tesven-light", "tesven-dark"]) {
       expect(navigatorChoices(theme, false)).toEqual(["lines", "dots", "hexes"]);
       expect(resolveNavigatorStyle("paws", theme, false)).toBe("hexes");

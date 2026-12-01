@@ -11,7 +11,8 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
-import { mascotShown, productName } from "../../host/registry";
+import { productName } from "../../host/registry";
+import { useQuokkaShown } from "../../state/buddy";
 import { type ThemeFamily, useUiStore } from "../../state/ui";
 import { Character } from "../character";
 import { cloud } from "../sceneParts";
@@ -243,15 +244,16 @@ export function markOpened(): void {
  * stands, and the scene opens onto setup. */
 export function OnboardingIntro({ onDone }: { onDone: () => void }) {
   useEffect(markOpened, []);
-  // a host with no mascot keeps the scene and the word, with no quokka's
-  // hop and no empty shell where it stood (host/registry.ts)
+  // without the quokka as the buddy, the scene and the word stay, with no
+  // quokka's hop and no empty shell where it stood (state/buddy.ts)
+  const quokka = useQuokkaShown();
   return (
     <SceneIntro
       art={ISLAND_SCENE}
       viewBox="0 0 1200 240"
       onDone={onDone}
       testId="onboarding-intro"
-      {...(mascotShown() ? {} : { quokka: false })}
+      {...(quokka ? {} : { quokka: false })}
     />
   );
 }

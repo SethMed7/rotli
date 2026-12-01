@@ -4,8 +4,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { mascotShown, productName } from "../../host/registry";
+import { productName } from "../../host/registry";
 import { dispatch } from "../../keys/registry";
+import { useQuokkaShown } from "../../state/buddy";
 import { dismissSettingsHint, useSettingsHint } from "../../state/settingsHint";
 import { placeStep } from "./guidedTourModel";
 
@@ -18,6 +19,7 @@ export function SettingsHint() {
 
 export function SettingsHintCard() {
   const card = useRef<HTMLElement>(null);
+  const quokka = useQuokkaShown();
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -57,7 +59,7 @@ export function SettingsHintCard() {
     >
       <h2>{`Make ${productName()} more yours`}</h2>
       <p>
-        {mascotShown()
+        {quokka
           ? "Your quokka, music, how the window lives, chat models, and more are in Settings. Change any of it whenever you like."
           : "Music, how the window lives, chat models, and more are in Settings. Change any of it whenever you like."}
       </p>

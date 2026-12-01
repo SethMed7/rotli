@@ -19,6 +19,8 @@ test("Settings decorates the buddy with a live preview, and Chat wears it", asyn
   await expect(page.getByRole("heading", { name: "Chat buddy" })).toBeVisible();
   await expect(page.getByRole("switch", { name: /Companion/ })).toHaveCount(0);
   await expect(page.getByRole("radiogroup", { name: /idle mood/ })).toHaveCount(0);
+  // standalone keeps its quokka and offers no buddy picker (a host's only)
+  await expect(page.getByRole("radiogroup", { name: "Buddy", exact: true })).toHaveCount(0);
 
   const preview = page.getByTestId("chat-buddy-preview").locator(".quokka");
   await expect(preview).toHaveAttribute("data-pose", "chat");
