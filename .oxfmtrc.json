@@ -1,6 +1,25 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 110,
+  // Pinned 2026-11-30 at oxfmt 0.62's own defaults, which is how this repo is
+  // already formatted (format:check reported zero changes with them set). A
+  // later oxfmt that changes a default can't reformat the repo unasked, and a
+  // repo copying this file gets the same output.
+  "semi": true,
+  "singleQuote": false,
+  "jsxSingleQuote": false,
+  "quoteProps": "as-needed",
+  "trailingComma": "all",
+  "arrowParens": "always",
+  "bracketSpacing": true,
+  "bracketSameLine": false,
+  "singleAttributePerLine": false,
+  "objectWrap": "preserve",
+  "useTabs": false,
+  "tabWidth": 2,
+  "endOfLine": "lf",
+  "insertFinalNewline": true,
+  "embeddedLanguageFormatting": "auto",
   // Import sorting (2026-08-01). oxfmt's sorter follows eslint-plugin-perfectionist;
   // `sortSideEffects` stays at its default `false`, so bare `import "..."` statements
   // are never reordered among themselves.

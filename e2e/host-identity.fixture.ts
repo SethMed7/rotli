@@ -57,8 +57,16 @@ const THANKS = {
   share: { text: "I’m trying Example Host.", url: "https://example.com/host" },
 };
 
+/** `?feedback=mail` or `?feedback=web`: where the host's feedback lanes go
+ * (host-seams.md, "Feedback"). Absent, it has none. */
+const FEEDBACK = {
+  mail: "mailto:feedback@example.com?subject=Example%20Host",
+  web: "https://example.com/host/feedback",
+} as const;
+
 const params = new URLSearchParams(location.search);
 const thanks = params.get("thanks");
+const feedback = FEEDBACK[params.get("feedback") as keyof typeof FEEDBACK];
 registerHost({
   words: {
     productName: "Example Host",
@@ -73,6 +81,7 @@ registerHost({
     : {
         thanksCard: thanks === "off" ? false : thanks === "repo" ? { repoUrl: THANKS.repoUrl } : THANKS,
       }),
+  ...(feedback ? { feedback } : {}),
   themeFamily: "ocean",
   mascot: "none",
   productMark: ExampleMark,
