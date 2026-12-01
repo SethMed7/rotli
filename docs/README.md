@@ -66,6 +66,7 @@ fix both in the same change.
 | One shell with or without a host: the build-time identity, shared state that fails closed, the vault refusal, the host entry and Settings registry | [`architecture/host-seams.md`](architecture/host-seams.md) |
 | Repository privacy, main/dev protection, reviewers, and PR flow | [`operations/repository-access.md`](operations/repository-access.md) |
 | Release integrity, provenance, SBOM, keys, and rollback | [`operations/release-and-supply-chain.md`](operations/release-and-supply-chain.md) |
+| The default update feed, an opt-in alternate channel, and rehearsal builds | [`operations/update-channels.md`](operations/update-channels.md) |
 | Privacy-safe support, diagnostics, backup, and incident triage | [`operations/support-and-diagnostics.md`](operations/support-and-diagnostics.md) |
 | Usage stats without tracking (`bun run stats`) | [`operations/usage-stats.md`](operations/usage-stats.md) |
 | Cross-boundary architecture decision records | [`decisions/README.md`](decisions/README.md) |

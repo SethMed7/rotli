@@ -48,7 +48,9 @@ Some state is not keyed by the bundle ID, so two installed apps would share it.
 That state belongs to the standalone build. **Any other ID never touches it:**
 
 - **Updates and links.** The updater and deep-link plugins are not registered.
-  Settings shows the host's line where "Check for updates" would be.
+  Settings shows the host's line where "Check for updates" would be. No
+  opt-in update channel is offered either, and its two commands refuse
+  ([`update-channels.md`](../operations/update-channels.md)).
 - **The Keychain.** Every lane through `keychain.rs` refuses, including the
   debug store. Breve's `secret.ts` is never spawned. A source fence
   (`every_keychain_path_checks_the_identity_first`) keeps both rules.

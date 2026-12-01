@@ -26,6 +26,7 @@ export { rootIdOf, splitRootId } from "./corpusWireId";
 import { OWNS_SHARED_STATE, PLATFORM } from "./featurePolicy";
 import { PAUSED_MESSAGE, lanePaused } from "./lanePause";
 import { sameTaskRequest } from "./sameTaskRequest";
+import { DEFAULT_FEED, type UpdateFeed } from "./updateChannel";
 import { browserEmptyFolders, browserPickFolder } from "./vaultBrowserPreview";
 import {
   type WebAiCorpusShape,
@@ -259,8 +260,10 @@ export async function runtimeIdentifier(): Promise<string> {
 
 /** Ask the feed once whether a newer signed build exists. Resolves
  * { available:false } outside Tauri, or when the feed says we're current. */
-export async function checkForUpdate(): Promise<UpdateStatus> {
+export async function checkForUpdate(feed: UpdateFeed = DEFAULT_FEED): Promise<UpdateStatus> {
   if (!isTauri() || !OWNS_SHARED_STATE) return { available: false }; // a host build never reads the feed
+  // the opt-in channel's feed is read in Rust, which picks its endpoints (update_channel.rs)
+  if (feed.kind === "channel") return invoke<UpdateStatus>("update_channel_check", { channel: feed.id });
   const { check } = await import("@tauri-apps/plugin-updater");
   const update = await check();
   if (!update) return { available: false };
@@ -275,8 +278,21 @@ export async function checkForUpdate(): Promise<UpdateStatus> {
 /** Download + install the pending update (re-checks so we hold a fresh handle),
  * reporting 0–100% progress, then relaunch into the new build. No-op outside
  * Tauri or when nothing is available. */
-export async function downloadAndInstallUpdate(onProgress?: (pct: number) => void): Promise<void> {
+export async function downloadAndInstallUpdate(
+  onProgress?: (pct: number) => void,
+  feed: UpdateFeed = DEFAULT_FEED,
+): Promise<void> {
   if (!isTauri() || !OWNS_SHARED_STATE) return;
+  if (feed.kind === "channel") {
+    const progress = new Channel<string>();
+    progress.onmessage = (pct) => onProgress?.(Number(pct));
+    const installed = await invoke<boolean>("update_channel_install", {
+      channel: feed.id,
+      onProgress: progress,
+    });
+    if (installed) await invoke("restart_after_flush");
+    return;
+  }
   const { check } = await import("@tauri-apps/plugin-updater");
   const update = await check();
   if (!update) return;

@@ -3883,3 +3883,36 @@
 .rules-reset:hover {
   text-decoration: underline;
 }
+
+/* Settings › Updates: the opt-in update channel (settings/updateChannelCard.tsx),
+   a soft filled card like the switches above it */
+.set-channel {
+  max-width: 640px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border-radius: var(--r-card);
+  color: var(--text);
+}
+.set-channel-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.set-channel-body {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.set-channel .setnote {
+  margin-top: 8px;
+}
+.set-channel .memex-actions {
+  margin-bottom: 0;
+}
+/* busy, but still focused: aria-disabled keeps the keyboard on the button */
+.set-channel .ghostbtn[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}

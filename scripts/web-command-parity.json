@@ -372,7 +372,7 @@
     {
       "id": "native-shell",
       "status": "mac-only",
-      "reason": "Native windows, global shortcuts, Dock icons, quit/restart handshakes, and workspace mailboxes belong to the installed Mac shell; web does not expose their actions.",
+      "reason": "Native windows, global shortcuts, Dock icons, quit/restart handshakes, in-app updates, and workspace mailboxes belong to the installed Mac shell; web does not expose their actions.",
       "sources": [
         "src/lib/tauri.ts",
         "src/lib/featurePolicy.ts",
@@ -400,6 +400,8 @@
         "summon",
         "toggle_main_window",
         "toggle_quick_window",
+        "update_channel_check",
+        "update_channel_install",
         "workspace_return_open_request",
         "workspace_take_open_request"
       ]

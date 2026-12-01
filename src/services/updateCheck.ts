@@ -16,8 +16,17 @@ import {
   checkForUpdate,
   downloadAndInstallUpdate,
   isTauri,
+  openUrl,
 } from "../lib/tauri";
+import {
+  BUILD_UPDATE_CHANNEL,
+  type UpdateChannelOffer,
+  type UpdateFeed,
+  chosenFeed,
+  consentTo,
+} from "../lib/updateChannel";
 import { useUiStore } from "../state/ui";
+import { useUpdateChannel } from "../state/updateChannel";
 
 export const UPDATE_CHECK_LAUNCH_DELAY_MS = 30_000;
 export const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
@@ -94,7 +103,7 @@ export function startRoutineUpdateCheck(): () => void {
     now: () => Date.now(),
     enabled: () => useUiStore.getState().autoUpdateCheck,
     visible: () => document.visibilityState === "visible",
-    check: checkForUpdate,
+    check: () => checkForUpdate(updateFeed()),
     report: (available, version) => {
       const ui = useUiStore.getState();
       ui.setUpdateAvailable(available);
@@ -134,9 +143,39 @@ export function installedVersion(): Promise<string | null> {
 }
 
 export function checkForUpdateNow(): Promise<UpdateStatus> {
-  return checkForUpdate();
+  return checkForUpdate(updateFeed());
 }
 
 export function installUpdateAndRelaunch(onProgress: (pct: number) => void): Promise<void> {
-  return downloadAndInstallUpdate(onProgress);
+  return downloadAndInstallUpdate(onProgress, updateFeed());
+}
+
+// ——— The opt-in update channel (docs/operations/update-channels.md) ———
+
+/** The channel Settings may offer: the one this build carries, and only where
+ * the build reads an update feed at all. */
+export function offeredUpdateChannel(): UpdateChannelOffer | null {
+  return updatesFromFeed() ? BUILD_UPDATE_CHANNEL : null;
+}
+
+/** The feed every check reads right now: the channel's only after a yes that
+ * names it, the default otherwise. */
+export function updateFeed(): UpdateFeed {
+  return chosenFeed(offeredUpdateChannel(), useUpdateChannel.getState().consent);
+}
+
+/** Say yes to the offered channel, or switch back to the default feed. What a
+ * check found on the other feed is forgotten, so Install never offers one
+ * feed's version and fetches from the other. */
+export function chooseUpdateChannel(yes: boolean, now: Date = new Date()): void {
+  const offer = offeredUpdateChannel();
+  useUpdateChannel.setState({ consent: yes && offer ? consentTo(offer, now) : null });
+  const ui = useUiStore.getState();
+  ui.setUpdateAvailable(false);
+  ui.setUpdateVersion(null);
+}
+
+/** The channel's own page, from the same build config as its feed. */
+export function openUpdateChannelLink(url: string): Promise<void> {
+  return openUrl(url);
 }
