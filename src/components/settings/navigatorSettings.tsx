@@ -2,7 +2,7 @@
 // trail in place of the two quokka trails (state/chatNavigatorStyle.ts); the
 // stored choice is never rewritten, so other themes show the person's own.
 
-import { mascotShown } from "../../host/registry";
+import { useQuokkaShown } from "../../state/buddy";
 import { navigatorChoices, resolveNavigatorStyle } from "../../state/chatNavigatorStyle";
 import { useDataTheme } from "../../state/theme";
 import { type ChatNavigatorStyle, useUiStore } from "../../state/ui";
@@ -37,7 +37,8 @@ export function NavigatorSettings() {
   const dataTheme = useDataTheme();
   const stored = useUiStore((s) => s.chatNavigatorStyle);
   const setChatNavigatorStyle = useUiStore((s) => s.setChatNavigatorStyle);
-  const current = resolveNavigatorStyle(stored, dataTheme);
+  const quokka = useQuokkaShown();
+  const current = resolveNavigatorStyle(stored, dataTheme, quokka);
   const tesven = dataTheme.startsWith("tesven-");
   return (
     <>
@@ -46,11 +47,11 @@ export function NavigatorSettings() {
         Longer chats get a small trail that opens an overview of your prompts. Pick the quiet visual you want
         beside the conversation.
         {tesven &&
-          mascotShown() &&
+          quokka &&
           " Tesven trades the quokka trails for its hexagons; they come back in other themes."}
       </p>
       <div className="navigator-picker" role="radiogroup" aria-label="Conversation navigator">
-        {navigatorChoices(dataTheme).map((style) => (
+        {navigatorChoices(dataTheme, quokka).map((style) => (
           <button
             type="button"
             role="radio"

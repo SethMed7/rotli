@@ -9,16 +9,19 @@ import { gotoExampleHost as asHost } from "./support";
 
 /** No quokka drawn, no quokka mark, no pose, and no quokka in the shell's
  * words. The demo vault's notes are synthetic content, not the shell, and one
- * of them is about the quokka, so note text and titles are left out. */
-async function expectNoQuokka(page: Page) {
+ * of them is about the quokka, so note text and titles are left out; `skip`
+ * leaves out more (the buddy picker, which offers the quokka by name). */
+async function expectNoQuokka(page: Page, skip = "") {
   await expect(page.locator(".quokka, .quokka-mark, [data-pose]")).toHaveCount(0);
-  const shellText = await page.evaluate(() => {
+  const shellText = await page.evaluate((more) => {
     const clone = document.body.cloneNode(true) as HTMLElement;
     clone
-      .querySelectorAll(".cm-editor, .tabstrip, .main-tree, [data-note-id], .sb-list")
+      .querySelectorAll(
+        `.cm-editor, .tabstrip, .main-tree, [data-note-id], .sb-list${more ? `, ${more}` : ""}`,
+      )
       .forEach((n) => n.remove());
     return clone.textContent ?? "";
-  });
+  }, skip);
   expect(shellText).not.toMatch(/quokka/i);
 }
 
@@ -49,9 +52,41 @@ test("Settings › Appearance has no quokka studio and no quokka trails", async 
   await expect(
     page.getByRole("radiogroup", { name: "Conversation navigator" }).getByRole("radio"),
   ).toHaveCount(2);
-  await expectNoQuokka(page);
+  await expectNoQuokka(page, ".buddy-picker");
   await page.getByRole("button", { name: "About Example Host", exact: true }).click();
   await expectNoQuokka(page);
+});
+
+test("Settings › Appearance › Buddy picks the quokka, the host's own buddy, or none, live", async ({
+  page,
+}) => {
+  await asHost(page);
+  await page.locator(".tabstrip").first().waitFor();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  const picker = page.getByRole("radiogroup", { name: "Buddy" });
+  const trails = page.getByRole("radiogroup", { name: "Conversation navigator" }).getByRole("radio");
+  await expect(picker.getByRole("radio")).toHaveText(["None", "Quokka", "Dot"]);
+  await expect(picker.getByRole("radio", { name: "None" })).toHaveAttribute("aria-checked", "true");
+
+  // keyboard: the choice is a button in the tab order
+  await picker.getByRole("radio", { name: "Quokka" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(picker.getByRole("radio", { name: "Quokka" })).toHaveAttribute("aria-checked", "true");
+  await expect(picker.locator(".buddy-choice.sel")).toHaveText("Quokka");
+  await expect(page.getByTestId("chat-buddy-preview")).toBeVisible();
+  await expect(trails).toHaveCount(4);
+
+  await picker.getByRole("radio", { name: "Dot" }).click();
+  // the host's buddy stands where the pane head's quokka stood
+  await expect(page.locator("[data-host-buddy]").first()).toBeVisible();
+  await expect(page.getByTestId("chat-buddy-preview")).toHaveCount(0);
+  await expect(trails).toHaveCount(2);
+  await expectNoQuokka(page, ".buddy-picker");
+
+  await picker.getByRole("radio", { name: "None" }).click();
+  await expect(page.locator("[data-host-buddy]")).toHaveCount(0);
+  await expectNoQuokka(page, ".buddy-picker");
 });
 
 test("first run names the host and shows no quokka on any screen", async ({ page }) => {

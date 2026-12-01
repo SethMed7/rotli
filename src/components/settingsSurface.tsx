@@ -51,7 +51,6 @@ import {
   aboutLabel,
   appHost,
   dockRow,
-  mascotShown,
   notesOn,
   plainPaneHeads,
   productName,
@@ -155,7 +154,7 @@ import { ALIAS_PASS } from "./settings/aliasCleanupSettings";
 import { AmbientSettings } from "./settings/ambientSettings";
 import { ImageOutlineSetting, ThemeCycleSettings } from "./settings/appearanceLookSettings";
 import { AppIconSettings } from "./settings/appIconSettings";
-import { ChatBuddyStudio } from "./settings/chatBuddyStudio";
+import { BuddySettings } from "./settings/buddySettings";
 import { ConnectionsSettings } from "./settings/connectionsSettings";
 import { ConnectorGuide } from "./settings/connectorGuide";
 import { FinderQuickActionSettings } from "./settings/finderQuickActionSettings";
@@ -1021,7 +1020,7 @@ function AppearancePane() {
       </p>
       <AccentRow />
 
-      {mascotShown() && <ChatBuddyStudio />}
+      <BuddySettings />
 
       <NavigatorSettings />
 

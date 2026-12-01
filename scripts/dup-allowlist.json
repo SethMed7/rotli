@@ -349,6 +349,15 @@
       "id": "agent-surface-harness-names-d14ff35066",
       "fingerprint": "d14ff35066352f67ca40d42125f0f1a00e64e82360ce166a796078d54f6d003c",
       "reason": "Not a mirror: the agent-surface harness must call every tool and command by the name the registry gives it (the MCP tool names and argument keys, the CLI words), so it necessarily spells what workspace.rs and workspace_documents.rs declare; a tool or command it doesn't name fails it, which is the point."
+    },
+    {
+      "id": "buddy-picker-test-labels",
+      "files": [
+        "src/components/settings/buddySettings.tsx",
+        "src/host/buddy.test.tsx"
+      ],
+      "signal": "literal",
+      "reason": "The test pins the picker's visible choices (None, Quokka, then host buddies) by spelling them out; sharing the literals with the component would make the test check itself."
     }
   ]
 }

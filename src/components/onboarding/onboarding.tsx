@@ -9,7 +9,6 @@ import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from
 import { DEFAULT_QUOKKA_ACCESSORY_HUE, DEFAULT_QUOKKA_CUSTOM_HUE } from "../../brand/quokka";
 import {
   hostSetupStep,
-  mascotShown,
   plainFirstRun,
   productName,
   setupStepWords,
@@ -24,6 +23,7 @@ import { SYSTEM_SHORTCUTS } from "../../lib/appIdentity";
 import { setDockVisible, setGlobalShortcut } from "../../lib/tauri";
 import { useAmbient } from "../../state/ambient";
 import { defaultAppearance } from "../../state/appearanceDefaults";
+import { useQuokkaShown } from "../../state/buddy";
 import { firstRunWindow, isFirstRun } from "../../state/onboarding";
 import { flushSettingsNow } from "../../state/persist";
 import { startSetupDetection } from "../../state/setupDetection";
@@ -211,6 +211,7 @@ function YouScreen({
 }) {
   const theme = useUiStore((state) => state.theme);
   const family = useUiStore((state) => state.themeFamily);
+  const quokka = useQuokkaShown();
   const userName = useUiStore((state) => state.userName);
   const setUserName = useUiStore((state) => state.setUserName);
   return (
@@ -220,7 +221,7 @@ function YouScreen({
         {lede ??
           (plainFirstRun()
             ? "Your name and a theme now; your notes folder next. Music and the rest wait in Settings, where you can change any of this later."
-            : mascotShown()
+            : quokka
               ? "Your name and a theme now; your notes folder next. Your quokka, music, and the rest wait in Settings."
               : "Your name and a theme now; your notes folder next. Music and the rest wait in Settings.")}
       </p>

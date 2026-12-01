@@ -1316,17 +1316,46 @@ check's unit test keeps each of those rows as a fixture.
   `hydratePersistedState`), never kept in a module constant. Standalone
   starts on `warm` as before. Every family keeps its tuned light and dark
   environments; the host picks one, it doesn't add one.
-- **`mascot: "none"`**: no quokka anywhere. `Character` draws nothing, so the
-  chat buddy, the Settings banners' character, first run's companion and
-  intro, the vault screen and the thank-you banner lose it; the quokka mark
-  (the search field) gives way to `productMark`, or to nothing.
-  Appearance drops the Chat buddy studio and the two quokka navigator trails
-  (a stored trail falls back to the quiet lines), and the copy that names the
-  quokka (the first-run lede, the Settings hint) leaves it out. Standalone
-  keeps the quokka (`"quokka"`, the default). Rotli's pane heads keep their
-  objects (a lamp, a shield) without the quokka; `paneHeads: "plain"` takes
-  those away too. The thank-you card keeps its scenery until the plain first
-  run replaces it with words alone.
+- **`buddy: { default?, extra? }`**: the buddies this build offers and the
+  one a fresh install starts with. Rotli's quokka is the first buddy and is
+  offered in every build; a host adds its own as `extra`, each
+  `{ id, name, Character }`, where `Character` takes the props the quokka's
+  does (`name`, the pose Rotli asks for; `size`; `className`; and the quokka's
+  own look options, which it may ignore). `default` is `"quokka"` (when
+  absent), `"none"`, or one of the host's ids. Registration throws on an
+  unknown default, a duplicate id, an id of `"quokka"` or `"none"`, and an id
+  that isn't lower-case letters, digits and `-` (at most 40). The ids are
+  saved, so a shipped id never changes.
+  - **The choice.** Settings › Appearance › Buddy (None, Quokka, then the
+    host's buddies, the current one highlighted) shows only under a host;
+    standalone gets no new switch and keeps the quokka. The choice is one
+    app setting on this Mac, `buddy`: absent until someone picks, then
+    `"none"` or an id (`src/state/buddy.ts`).
+  - **Which buddy shows** (`resolveBuddy`, a pure function): a saved id this
+    build offers, or `"none"`, is that. A saved id it doesn't offer shows no
+    buddy, and the value goes back to the file untouched. With nothing saved,
+    an install whose app settings say first run finished before
+    (`onboarded`, or an `onboardingVersion`) keeps the quokka whatever the
+    host's default, and a fresh install gets the host's default. A host build
+    saves that default as the choice at a fresh install's first load, so
+    finishing first run never turns it into an "existing" install that would
+    read as the quokka next launch. Standalone never writes the key, since it
+    has no picker.
+  - **With `"none"`** no quokka anywhere. `Character` draws nothing, so the
+    chat buddy, the Settings banners' character, first run's companion and
+    intro, the vault screen and the thank-you banner lose it; the quokka mark
+    (the search field) gives way to `productMark`, or to nothing.
+  - **With a host's buddy** `Character` draws it in each of those places.
+    What belongs to the quokka itself follows the quokka being the buddy, not
+    any buddy: its mark (the host's `productMark` stands there otherwise),
+    Appearance's Chat buddy studio, its two navigator trails (a stored trail
+    falls back to the quiet lines), the intro's hop, and the copy that names
+    the quokka (the first-run lede, the Settings hint).
+  - Rotli's pane heads keep their objects (a lamp, a shield) without the
+    quokka; `paneHeads: "plain"` takes those away too. The thank-you card
+    keeps its scenery until the plain first run replaces it with words alone.
+  - A pick shows at once in the main window, and in the other windows through
+    the main window's appearance broadcast (`src/state/appearanceSync.ts`).
 - **`themeFamilyNames`**: the name a theme family shows in Settings ›
   Appearance and first run, keyed by Rotli's family id. The ids, and what is
   saved, don't change. Rotli's own family (`warm`) is called "Rotli" when
@@ -1724,6 +1753,26 @@ This list says only what was run.
     palette), three runs on `origin/dev` and three on the change. All 24 after
     shots matched a base run with 0 differing pixels, with the same text.
 
+- **Buddies** (2026-11-30, tests and the browser lane; no native build
+  launched).
+  - `src/host/registry.test.ts`: a host's buddies and default, the frozen
+    list, and each refusal (an unknown default, a duplicate, `"quokka"`,
+    `"none"`, a malformed id, no name, no component).
+  - `src/state/buddy.test.ts`: `resolveBuddy`'s four cases (saved known or
+    none, saved unknown, existing install, fresh install). Standalone writes
+    no key; an existing install under a host keeps the quokka; a fresh one
+    keeps the host's default after first run and a relaunch; an unknown id
+    shows none and goes back to the file unchanged; a pick round-trips.
+    `src/state/appearanceSync.test.ts`: a pick reaches the other windows.
+  - `src/host/buddy.test.tsx`: the quokka standalone with no picker; no
+    quokka and no mark with `"none"`; the host's mark in the quokka mark's
+    place; a host's buddy drawn with the pose and size asked for; the
+    picker's order and highlight, and the studio only with the quokka.
+  - Browser lane: `e2e/host-identity.spec.ts` picks Quokka from the keyboard
+    (the studio and four trails appear), then the host's buddy (both go),
+    then None, live, with no quokka drawn or named outside the picker;
+    `e2e/chat-buddy.spec.ts` finds no picker standalone.
+
 - **The seed set, What's new and Settings' words** (2026-11-28, tests and the
   browser lane; no native build launched).
   - **The guard, red first.** `hostScreens` and the action-title rule went in
@@ -1797,13 +1846,12 @@ This list says only what was run.
 - **The words everywhere, the look, and the name guard** (2026-11-28, tests
   and the browser lane; no native build launched).
   - TypeScript: `src/host/registry.test.ts` (`inlineName`, `hostThemeFamily`,
-    `mascotShown`, `productMark`, and the refusal of an unknown family or
-    mascot), `src/state/appearanceDefaultsHost.test.ts` (a host's family on
-    every fresh start, read at each use, and in parsed settings with no
-    family), `src/state/chatNavigatorStyle.test.ts` (no quokka trail without
-    the mascot), `src/host/mascot.test.tsx`
-    (no quokka drawn, the host's mark in the quokka mark's place). Each failed
-    on `origin/dev` before the change.
+    `productMark`, and the refusal of an unknown family),
+    `src/state/appearanceDefaultsHost.test.ts` (a host's family on every
+    fresh start, read at each use, and in parsed settings with no family),
+    `src/state/chatNavigatorStyle.test.ts` (no quokka trail without the
+    quokka), `src/host/buddy.test.tsx` (no quokka drawn, the host's mark in
+    the quokka mark's place). Each failed on `origin/dev` before the change.
   - `scripts/check-product-name.test.ts`: what counts as naming the app, in
     TS, JSX and Rust; an unlisted, a stale and an uncategorised entry fail; a
     name read at module load fails; the tree passes. A raw "Files Rotli didn’t

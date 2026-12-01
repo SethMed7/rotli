@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 
+import { useQuokkaShown } from "../../state/buddy";
 import { resolveNavigatorStyle } from "../../state/chatNavigatorStyle";
 import { useDataTheme } from "../../state/theme";
 import { useUiStore } from "../../state/ui";
@@ -22,7 +23,7 @@ export function ChatPromptNavigator({
   onJump: (messageIndex: number) => void;
 }) {
   const storedNavigatorStyle = useUiStore((s) => s.chatNavigatorStyle);
-  const navigatorStyle = resolveNavigatorStyle(storedNavigatorStyle, useDataTheme());
+  const navigatorStyle = resolveNavigatorStyle(storedNavigatorStyle, useDataTheme(), useQuokkaShown());
   const [{ open, previewMessageIndex }, dispatch] = useReducer(promptNavigatorTransition, {
     open: false,
     previewMessageIndex: null,
