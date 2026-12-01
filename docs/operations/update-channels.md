@@ -117,6 +117,115 @@ feeds at a test server, and pass it with `--config`.
   a rehearsal build; there, a rehearsal proves the card and consent, not the
   download.
 
+## Rehearsal
+
+`scripts/rehearsal/rehearse.ts` rehearses an update from an older app (A) to a
+newer one (B) and the downgrade back, and reports whether the person's data
+came through. It ends with `REHEARSAL PASS` or `REHEARSAL FAIL` and exits
+non-zero on a fail or a refusal. It has two modes, and neither builds an app.
+
+### Unsigned: the update mechanics, with no app launched
+
+```sh
+bun scripts/rehearsal/rehearse.ts --unsigned --from <A.app> --to <B.app>
+```
+
+Both bundles must carry the overlay's throwaway bundle ID, so build them with
+the overlay (`tauri build --bundles app --config <copy of the overlay>`) at two
+versions. Everything the harness writes goes into one new folder,
+`rotli-rehearsal-*` under the system's temp directory, which it leaves behind
+with `rehearsal-report.md` inside (delete it when you're done).
+
+In that folder it makes a synthetic vault and a synthetic support folder (both
+with a settings key this build doesn't know, the support one with a saved yes
+to the overlay's channel), installs a copy of A, makes a throwaway signing key
+with the pinned Tauri CLI, tars and signs both bundles as the release does,
+writes each `latest.json` with `scripts/make-latest-json.mjs`, and serves a
+default feed (A) and a channel feed (B) on 127.0.0.1. Then it stands in for the
+updater:
+
+1. Without a yes, `chosenFeed` picks the default feed, which offers nothing
+   newer.
+2. With the saved yes, it picks the channel feed, which offers B.
+3. It downloads B, verifies the signature against the throwaway public key
+   (`scripts/rehearsal/minisign.ts`), and checks that the same bytes with one
+   bit flipped are rejected.
+4. It unpacks the verified download, swaps it for the installed copy, and
+   checks the installed copy equals B entry for entry.
+5. It replaces the installed copy with A, as dragging the older app over the
+   newer one does.
+
+The run fails if any file in the vault or the support folder changed, appeared
+or disappeared between the start and either swap (SHA-256 of every file).
+
+It **proves** that the archive, signature and manifest the release scripts
+produce verify and unpack to the same bundle, that the webview's feed rule
+offers B only after the yes, and that replacing the app's folder either way
+writes nothing into the data.
+
+It **does not prove** anything about the app's own behavior: no app runs, so
+nothing shows that either version keeps unknown keys or leaves notes alone. The
+updater plugin and Rust's feed choice don't run either, and the local feeds are
+plain HTTP, which the app's channel reader refuses.
+
+It refuses, before creating anything: a bundle whose `CFBundleIdentifier` is
+`com.rotli.app` or anything but the overlay's; an Info.plist that isn't plain
+XML or states its ID twice; a bundle link that leaves the bundle; and any path
+that is, or links into, `/Applications`, `~/memex-vault`, or
+`~/Library/Application Support/com.rotli.app`. It starts only the Tauri signer,
+`make-latest-json.mjs` and `tar`, each with an environment built from nothing
+(`HOME` inside the throwaway folder), so no signing key from the shell reaches
+them. It never launches an app, because a release build could read the real
+Keychain.
+
+### Signed: a person, on a scratch macOS account
+
+```sh
+bun scripts/rehearsal/rehearse.ts --signed
+```
+
+Log in as a scratch macOS user with a copy of the repository it can read. The
+run refuses unless the account is not `root` and not the Mac's first account
+(uid 501 or lower, the one that holds the real vault), `HOME`
+is that user's own home, the home has no `memex-vault` and no
+`~/Library/Application Support/com.rotli.app` (a scratch account has never run
+Rotli), there is no `/Applications/Rotli.app` (that folder is shared with the
+owner's account), nothing is left from an earlier run, and a person is at the
+terminal. It writes the synthetic vault to
+`~/rotli-rehearsal-vault`, then walks the person through four steps, asking
+for the version Settings shows after each:
+
+1. Copy the older signed build into `~/Applications` (never `/Applications`),
+   open it, and open the vault folder **in place**.
+2. Settings › Updates: check, install, relaunch.
+3. The channel card: **Switch**, install, relaunch (`skip` if the build shows
+   no card; the report then says the channel was not rehearsed).
+4. Quit, drag the older app over the one in `~/Applications`, open it.
+
+After each step it snapshots the vault and
+`~/Library/Application Support/com.rotli.app/app-settings.json`, lists Rotli's
+login items (`launchctl list`, read only), opens a `rotli://` link to a
+fixture note and asks whether it arrived. It writes `~/rehearsal-report.md`.
+It installs, launches and replaces nothing, and writes nothing into the app's
+support folder; the person does the app steps. Answering `fail <what
+happened>` records the problem and ends the walk.
+
+It fails when a version doesn't move as expected, the link doesn't arrive, a
+fixture file disappears, a note's bytes change after the first open, the
+vault's unknown settings key is lost or changed, an app settings key present at
+an earlier step is gone, or **Switch** saves no `updateChannel` record. Other
+vault changes are listed for the person to read.
+
+**Only the signed run** can show: the real updater plugin downloading and
+installing from a reachable feed with the build's own key; what the older and
+newer apps themselves do to notes and settings when they open them, including
+whether the older one keeps keys the newer one wrote; relaunch, Gatekeeper's
+reaction to the swapped app as the person sees it, login items and `rotli://`
+after each swap. Its limits: versions and link results are what the person
+types; only app settings keys that already exist are watched, so it plants no
+unknown key there; and it can't tell whether the vault was opened in place or
+as a copy.
+
 ## What the tests prove, and what they can't
 
 - `src/lib/updateChannel.test.ts` and `update_channel.rs`'s tests: no request
@@ -127,5 +236,11 @@ feeds at a test server, and pass it with `--config`.
 - `e2e/update-channel.spec.ts`: the card is hidden without a channel, and with
   one (a third dev server built with an overlay) it switches and switches back
   with focus kept.
+- `scripts/rehearsal/rehearse.test.ts` (fake bundles, no app built): the
+  harness's refusals, signature verification against the Tauri signer's own
+  output, a swap and downgrade that leave the data bytes alone, runs that fail
+  on a changed byte or a tampered download, and the signed walk with a scripted
+  person.
 - Not provable here: an actual download and install from a channel. That
-  needs a signed build, a reachable feed and a real key pair.
+  needs a signed build, a reachable feed and a real key pair, which only the
+  signed rehearsal has.

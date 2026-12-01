@@ -21,7 +21,8 @@ direction, runtime wiring, and owning documentation must agree.
 | `bun run test:changed` | Fast local feedback: isolated Bun tests related to files changed against the default branch |
 | `bun run test:evals` | Deterministic offline AI loop, routing, model-policy, prompt, retrieval, and memory-workflow evals |
 | `bun run test:breve` | Breve policy, failure-state, locking, and delivery-claim regressions |
-| `bun run test:tooling` | Fixture tests that prove repository linters detect forbidden code shapes, plus the script-free native/generated dependency smoke |
+| `bun run test:tooling` | Fixture tests that prove repository linters detect forbidden code shapes, plus the script-free native/generated dependency smoke and the update rehearsal harness's tests (`scripts/rehearsal/`, fake bundles only) |
+| `bun scripts/rehearsal/rehearse.ts --unsigned --from <A.app> --to <B.app>` (or `--signed`) | Rehearse an update and the downgrade back, and report whether the vault and support data came through. Unsigned: two throwaway-ID bundles in a new temp folder, no app launched. Signed: a person on a scratch macOS account. Not in CI; the modes, refusals and limits are in [`update-channels.md`](../operations/update-channels.md#rehearsal) |
 | `bun run test:relay` | Stateless remote-MCP relay role authentication, browser-origin refusal, capacity/body bounds, live-device rendezvous, expiry, and token-isolation tests |
 | `bun run test:e2e` | Playwright regression layer — drives the real browser twin (chromium) against `vite dev`'s seeded demo corpus |
 | `bun run test:e2e:ui` | The same specs in Playwright's interactive UI runner, for local debugging |

@@ -7,6 +7,7 @@
     "e2e/**/*.fixture.ts",
     "scripts/*.mjs",
     "scripts/*.test.ts",
+    "scripts/rehearsal/*.test.ts",
     "scripts/eval-*.ts",
     "services/rotli-mcp-relay/server.ts!",
     "breve-runtime/scripts/*.ts!",
