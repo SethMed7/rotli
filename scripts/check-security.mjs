@@ -283,6 +283,14 @@ function checkPlatformSnapshot() {
       "src-tauri/tauri.conf.json: updater endpoints drifted from the pinned snapshot — a new update source is a trust decision.",
     );
   }
+  // The opt-in update channel (docs/operations/update-channels.md) is a second
+  // update source: absent until pinned here in the same change.
+  const channel = conf.plugins?.updateChannel ?? null;
+  if (JSON.stringify(channel) !== JSON.stringify(snap.updateChannel ?? null)) {
+    failures.push(
+      "src-tauri/tauri.conf.json: plugins.updateChannel drifted from the pinned snapshot — a new update source is a trust decision.",
+    );
+  }
   const caps = JSON.parse(read("src-tauri/capabilities/default.json"));
   const perms = caps.permissions ?? [];
   if (JSON.stringify(perms) !== JSON.stringify(allow.capabilities.default)) {
@@ -420,10 +428,26 @@ function checkUpdateCheckOwners() {
       }
       continue;
     }
+    // the channel's commands are reached only through checkForUpdate and its install twin
+    if (/\bupdate_channel_(?:check|install)\b/.test(code)) {
+      failures.push(`${rel}: calls an update channel command outside src/lib/tauri.ts.`);
+    }
     if (/\bcheckForUpdate\b/.test(code) && !allowedCallers.has(rel)) {
       failures.push(
         `${rel}: checks the updater feed outside Settings and the one routine check — Rotli must not phone home from anywhere else.`,
       );
+    }
+  }
+}
+
+/** (e2) Rust builds an updater in one file, which picks the feed by the
+ * opt-in channel's rule (src-tauri/src/update_channel.rs). */
+function checkUpdaterBuilders() {
+  const home = "src-tauri/src/update_channel.rs";
+  for (const rel of walkTree("src-tauri/src", /\.rs$/)) {
+    if (rel === home) continue;
+    if (/\.updater(?:_builder)?\(\)/.test(stripComments(read(rel)))) {
+      failures.push(`${rel}: builds an updater outside ${home}, which alone chooses the feed.`);
     }
   }
 }
@@ -455,6 +479,7 @@ checkRemoteRelayBoundary();
 checkSensitiveLogging();
 checkSecureNoteNamesInLogs();
 checkUpdateCheckOwners();
+checkUpdaterBuilders();
 
 if (failures.length) {
   console.error(`check:security failed:\n${failures.map((l) => `  - ${l}`).join("\n")}`);

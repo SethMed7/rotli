@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before keeps its quokka until someone picks. Standalone Rotli is unchanged:
   the quokka, and no new setting.
 
+- **A build can offer an opt-in update channel.** A build may carry one
+  alternate update channel in its config. Settings › Updates then shows a card
+  for it, and Rotli reads that channel's feed only after you choose Switch;
+  Switch back returns to the default feed. This build carries none, so nothing
+  changes. Release builds refuse a rehearsal overlay
+  ([update channels](docs/operations/update-channels.md)).
+
 - **Host builds can send feedback somewhere of their own.** For apps built on
   Rotli's shell: `registerHost({ feedback })` takes an https link or a mailto
   with one address, and the sidebar's Feedback button, the "Send feedback"

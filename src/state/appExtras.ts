@@ -8,6 +8,7 @@ import { parseHidden } from "../lib/hideable";
 import { parsePinnedSites } from "../lib/pinnedSites";
 import { parseFronts } from "../lib/sidebarFronts";
 import { parseSidebarLook } from "../lib/sidebarLook";
+import { parseUpdateChannelConsent } from "../lib/updateChannel";
 import { useAmbient } from "./ambient";
 import { appearanceLookSnapshot, parseAppearanceLook, useAppearanceLook } from "./appearanceLook";
 import { buddySnapshot, hydrateBuddy, useBuddy } from "./buddy";
@@ -17,6 +18,7 @@ import { parseHandToAiMode, useHandToAiMode } from "./handToAiMode";
 import { useHidden } from "./hidden";
 import { usePinnedSites } from "./pinnedSites";
 import { useSidebarLook } from "./sidebarLook";
+import { useUpdateChannel } from "./updateChannel";
 import { useVaultView } from "./vaultView";
 
 /** Load every extra from the app settings file's text. */
@@ -38,6 +40,7 @@ export function hydrateAppExtras(appSettings: string): void {
   useAppearanceLook.setState(parseAppearanceLook(data));
   useGraphStore.setState({ librarianLinks: data.graphLibrarianLinks !== false });
   hydrateBuddy(data);
+  useUpdateChannel.setState({ consent: parseUpdateChannelConsent(data.updateChannel) });
 }
 
 /** The extras' keys, for the app settings file. */
@@ -54,6 +57,7 @@ export function appExtrasSnapshot(): {
   outlineImages: unknown;
   graphLibrarianLinks: unknown;
   buddy: unknown;
+  updateChannel: unknown;
 } {
   return {
     ambient: useAmbient.getState().prefs,
@@ -67,6 +71,8 @@ export function appExtrasSnapshot(): {
     graphLibrarianLinks: useGraphStore.getState().librarianLinks,
     // absent until chosen (state/buddy.ts); an unknown id goes back as it came
     buddy: buddySnapshot(),
+    // absent until the person says yes; JSON drops the undefined
+    updateChannel: useUpdateChannel.getState().consent ?? undefined,
   };
 }
 
@@ -80,6 +86,7 @@ export function subscribeAppExtras(save: () => void): () => void {
     useSidebarLook.subscribe(save),
     useHandToAiMode.subscribe(save),
     useAppearanceLook.subscribe(save),
+    useUpdateChannel.subscribe(save),
     // only the pins themselves, not which panel is open
     usePinnedSites.subscribe((state, prev) => state.sites !== prev.sites && save()),
     // only the Librarian switch, not the session's scope

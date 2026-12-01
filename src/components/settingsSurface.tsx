@@ -171,6 +171,7 @@ import type { BannerMotif } from "./settings/settingsBannerArt";
 import { type NavEntry, hiddenPanes, opensPane, settingsNav, watchPanes } from "./settings/settingsNav";
 import { SidebarLookSettings } from "./settings/sidebarLookSettings";
 import { SwitchKnob, Toggle } from "./settings/toggle";
+import { UpdateChannelCard } from "./settings/updateChannelCard";
 import { SettingsNavUpdates, useAppVersion } from "./settings/updatesNav";
 import { VaultPassSettings } from "./settings/vaultPass";
 import { VisibilitySettings } from "./settings/visibilitySettings";
@@ -385,6 +386,7 @@ function UpdatesSection() {
           onChange={() => setAutoUpdateCheck(!autoUpdateCheck)}
         />
       </div>
+      <UpdateChannelCard />
     </>
   );
 }

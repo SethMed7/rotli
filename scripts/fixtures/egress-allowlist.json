@@ -108,7 +108,8 @@
     "updaterEndpoints": [
       "https://rotli.co/update/{{current_version}}/{{target}}/{{arch}}/latest.json",
       "https://github.com/SethMed7/rotli-releases/releases/latest/download/latest.json"
-    ]
+    ],
+    "updateChannel": null
   },
   "capabilities": {
     "_comment": "The default capability's granted permissions and exact app-owned webview targets. A new fs/shell/http plugin permission or window-wide target (which would grant a private-browser child IPC) fails until pinned here.",

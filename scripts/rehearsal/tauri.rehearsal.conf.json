@@ -1,0 +1,17 @@
+{
+  "identifier": "com.example.rehearsal",
+  "productName": "rehearsal",
+  "plugins": {
+    "updater": {
+      "pubkey": "REHEARSAL-ONLY-replace-with-a-throwaway-public-key",
+      "endpoints": ["https://example.invalid/rehearsal/default/latest.json"]
+    },
+    "updateChannel": {
+      "id": "rehearsal",
+      "title": "Example channel",
+      "body": "Updates for this build can come from another channel. Nothing changes until you choose Switch, and you can switch back at any time.",
+      "endpoints": ["https://example.invalid/rehearsal/channel/latest.json"],
+      "link": { "label": "About this channel", "url": "https://example.invalid/rehearsal/about" }
+    }
+  }
+}

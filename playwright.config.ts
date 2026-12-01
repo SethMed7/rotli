@@ -8,7 +8,13 @@
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { HOST_ID_PORT, HOST_ID_URL } from "./e2e/support";
+import {
+  HOST_ID_PORT,
+  HOST_ID_URL,
+  UPDATE_CHANNEL_OVERLAY,
+  UPDATE_CHANNEL_PORT,
+  UPDATE_CHANNEL_URL,
+} from "./e2e/support";
 
 // ROTLI_E2E_PORT lets a second checkout (a git worktree) run the lane beside
 // a dev server already on 1420 — Playwright would otherwise reuse that
@@ -63,6 +69,18 @@ export default defineConfig({
       env: {
         ROTLI_APP_IDENTIFIER: "com.example.host",
         ROTLI_VITE_CACHE_DIR: "node_modules/.vite-host-identity",
+      },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    // The same twin built with an opt-in update channel (update-channel.spec.ts):
+    // only the build config carries one, so only a build can show its card.
+    {
+      command: `bun run dev -- --port ${UPDATE_CHANNEL_PORT} --strictPort`,
+      url: UPDATE_CHANNEL_URL,
+      env: {
+        TAURI_CONFIG: UPDATE_CHANNEL_OVERLAY,
+        ROTLI_VITE_CACHE_DIR: "node_modules/.vite-update-channel",
       },
       reuseExistingServer: false,
       timeout: 60_000,
