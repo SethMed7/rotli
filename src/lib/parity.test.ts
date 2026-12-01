@@ -59,6 +59,7 @@ import { PEOPLE_AREA } from "./librarianActions";
 import { DEFAULT_PEOPLE_GROUPS, secureByName } from "./librarianRules";
 import { permissionVerdict } from "./permissionVerdict";
 import { type FrontmatterView, type MemexPerms, SECRET_BRAVE_SEARCH_API_KEY } from "./tauri";
+import { chosenFeed, parseUpdateChannel } from "./updateChannel";
 
 const entries = fixture.entries;
 
@@ -97,6 +98,26 @@ describe("parity.json ↔ TS constants", () => {
 
   test("appIdentity", () => {
     expect(STANDALONE_IDENTIFIER).toBe(entries.appIdentity.value.standaloneIdentifier);
+  });
+
+  test("updateChannel", () => {
+    const { channel, accepted, refused, requests } = entries.updateChannel.value;
+    const patched = (patch: Record<string, unknown>) => {
+      const out: Record<string, unknown> = { ...channel };
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === null) delete out[key];
+        else out[key] = value;
+      }
+      return out;
+    };
+    for (const patch of accepted) expect(parseUpdateChannel(patched(patch))).not.toBeNull();
+    for (const patch of refused) expect(parseUpdateChannel(patched(patch))).toBeNull();
+    const offer = parseUpdateChannel(channel);
+    for (const { requested, readsChannel } of requests) {
+      const consent = requested === null ? null : { id: requested, consentedAt: "2026-01-01T00:00:00.000Z" };
+      expect(chosenFeed(offer, consent).kind === "channel").toBe(readsChannel);
+      expect(chosenFeed(null, consent).kind).toBe("default");
+    }
   });
 
   test("documentEditMaxBytes", () => {

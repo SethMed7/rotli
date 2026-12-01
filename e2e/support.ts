@@ -15,6 +15,23 @@ const E2E_PORT = Number(process.env.ROTLI_E2E_PORT) || 1420;
 export const HOST_ID_PORT = Number(process.env.ROTLI_E2E_HOST_PORT) || E2E_PORT + 3;
 export const HOST_ID_URL = `http://localhost:${HOST_ID_PORT}`;
 
+/** The third dev server: the same twin built with an opt-in update channel in
+ * its Tauri config, passed as the Tauri CLI passes a `--config` overlay
+ * (docs/operations/update-channels.md). Synthetic, and never reachable. */
+export const UPDATE_CHANNEL_PORT = Number(process.env.ROTLI_E2E_CHANNEL_PORT) || E2E_PORT + 5;
+export const UPDATE_CHANNEL_URL = `http://localhost:${UPDATE_CHANNEL_PORT}`;
+export const UPDATE_CHANNEL_OVERLAY = JSON.stringify({
+  plugins: {
+    updateChannel: {
+      id: "example",
+      title: "Example channel",
+      body: "Updates for this build can come from another channel. Nothing changes until you choose Switch.",
+      endpoints: ["https://example.invalid/channel/latest.json"],
+      link: { label: "About this channel", url: "https://example.invalid/about" },
+    },
+  },
+});
+
 const guarded = new WeakSet<Page>();
 
 /** Fail the running test on any uncaught error in the page — an exception or

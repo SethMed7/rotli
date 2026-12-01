@@ -235,6 +235,10 @@ notarize() {
 
 
 # ── 0. gate ──────────────────────────────────────────────────────────────────
+# A rehearsal overlay (scripts/rehearsal/) swaps the bundle ID, the updater key
+# and its feeds. Refuse before building or signing if any of that is in effect.
+echo "▸ release guard"
+bun scripts/release-guard.ts
 echo "▸ check"
 bun run check
 

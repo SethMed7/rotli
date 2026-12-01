@@ -221,6 +221,8 @@
     "system_profile",
     "toggle_main_window",
     "toggle_quick_window",
+    "update_channel_check",
+    "update_channel_install",
     "web_fetch",
     "web_search",
     "workspace_return_open_request",

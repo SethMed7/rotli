@@ -35,6 +35,7 @@ import {
 import { devHelperServer } from "./scripts/dev-helper-server.ts";
 import { STANDALONE_IDENTIFIER, bundleIdentifier } from "./src/lib/appIdentity.ts";
 import { launchFeatures } from "./src/lib/featurePolicy.ts";
+import { buildUpdateChannel } from "./src/lib/updateChannel.ts";
 
 const host = process.env.TAURI_DEV_HOST;
 // The web build (served from the site under a sub-path) sets ROTLI_WEB_BASE,
@@ -61,6 +62,13 @@ const appIdentifier =
         process.env.TAURI_CONFIG,
         readFileSync("src-tauri/tauri.conf.json", "utf8"),
       );
+// The opt-in update channel a build carries (docs/operations/update-channels.md):
+// `plugins.updateChannel` in the same Tauri config, overlay first. Rust reads it
+// from its Tauri context. Rotli Web reads no update feed.
+const updateChannel =
+  platform === "web"
+    ? null
+    : buildUpdateChannel(process.env.TAURI_CONFIG, readFileSync("src-tauri/tauri.conf.json", "utf8"));
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => {
@@ -130,6 +138,7 @@ export default defineConfig(({ command }) => {
       __ROTLI_BUILD_CHANNEL__: JSON.stringify(channel),
       __ROTLI_PLATFORM__: JSON.stringify(platform),
       __ROTLI_APP_IDENTIFIER__: JSON.stringify(appIdentifier),
+      __ROTLI_UPDATE_CHANNEL__: JSON.stringify(updateChannel),
     },
 
     // katex reaches the graph twice — our blockRender import and

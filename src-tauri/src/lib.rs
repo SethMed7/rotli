@@ -27,6 +27,7 @@ mod finder_quick_action;
 mod vault_import;
 mod document_conversion;
 mod event_channel;
+mod update_channel;
 mod feature_policy;
 mod fsutil;
 /// The `rotli-helper` loopback bridge (a second binary, not the app).
@@ -2092,6 +2093,8 @@ fn launch(mut context: tauri::Context<tauri::Wry>, host_plugins: Vec<tauri::plug
             quit_flush_done,
             quit_check_done,
             restart_after_flush,
+            update_channel::update_channel_check,
+            update_channel::update_channel_install,
             hide_main_window,
             host::show_main_window,
             host::host_page_ready,
