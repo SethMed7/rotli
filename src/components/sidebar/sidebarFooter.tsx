@@ -9,9 +9,10 @@
 // The Librarian entry is the old Activity row — it's the Librarian's journal, so
 // it wears the Librarian's name; internal ids keep "activity".
 
-import { productName, rotliLinks } from "../../host/registry";
+import { appHost, productName } from "../../host/registry";
 import { dispatch } from "../../keys/registry";
 import { webVaultName } from "../../lib/browserVault";
+import { feedbackShown as feedbackLane, hostFeedbackLabel } from "../../lib/feedback";
 import type { Hidden } from "../../lib/hideable";
 import { isTauri, revealCorpus } from "../../lib/tauri";
 import { deriveJournal } from "../../services/brainJournal";
@@ -172,7 +173,7 @@ export function SidebarFooter() {
           type="button"
           className="sb-footbtn"
           aria-label="Feedback"
-          title="Send feedback — opens a new issue on GitHub"
+          title={feedbackTitle()}
           onClick={() => dispatch("app.feedback")}
         >
           <FeedbackGlyph />
@@ -183,8 +184,15 @@ export function SidebarFooter() {
   );
 }
 
-/** Feedback files an issue on Rotli's repository: standalone's button only. */
-const feedbackShown = (hidden: Hidden): boolean => !hidden.feedback && rotliLinks();
+/** Feedback goes where this build sends it: an issue on Rotli's repository
+ * standalone, a host's own target, or nowhere (no button). */
+const feedbackShown = (hidden: Hidden): boolean => !hidden.feedback && feedbackLane();
+
+/** The button's title: where its target opens. */
+function feedbackTitle(): string {
+  const hostTarget = appHost()?.feedback;
+  return hostTarget ? hostFeedbackLabel(hostTarget) : "Send feedback — opens a new issue on GitHub";
+}
 
 /** Whether the footer has anything besides Settings to show. */
 export function footerShown(hidden: Hidden): boolean {

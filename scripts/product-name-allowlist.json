@@ -455,10 +455,10 @@
       "rotli.co": "the rest state's links draw only where rotliLinks()"
     },
     "src/components/settingsSurface.tsx": {
-      "feedbackUrl": "handed to AboutPane, which draws the link only with no host (rotliLinks())"
+      "feedbackTarget": "handed to AboutPane: Rotli's issue only with no host (feedbackTarget gives a host its own target or null), and AboutPane draws Rotli's link only where rotliLinks()"
     },
     "src/keys/appLinkActions.ts": {
-      "feedbackUrl": "the Send feedback action registers only where rotliLinks()"
+      "feedbackTarget": "Send feedback opens Rotli's issue only with no host; under a host, feedbackTarget gives the host's own target or null"
     },
     "src/components/webChatSetupDialog.tsx": {
       "https://rotli.co": "Rotli Web's dialog, which no host ships"

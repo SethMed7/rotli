@@ -71,7 +71,7 @@ import {
 } from "../keys/registry";
 import { OWNS_SHARED_STATE, SYSTEM_SHORTCUTS } from "../lib/appIdentity";
 import { LAUNCH_FEATURES, PLATFORM } from "../lib/featurePolicy";
-import { feedbackUrl } from "../lib/feedback";
+import { feedbackTarget } from "../lib/feedback";
 import { SHOW_HOTKEYS, hotkeyHint } from "../lib/hotkeyHint";
 import { PAUSED_LABEL, lanePaused } from "../lib/lanePause";
 import { PRIVATE_BROWSER_SEARCH_ENGINE_PRESENTATIONS } from "../lib/privateBrowser";
@@ -2904,7 +2904,7 @@ function AboutRotliPane() {
       <HostBlocks pane="about" place="before" />
       <AboutPane
         version={version}
-        feedbackUrl={feedbackUrl(version, guideOs(navigator.platform || navigator.userAgent))}
+        feedbackUrl={feedbackTarget(version, guideOs(navigator.platform || navigator.userAgent))}
         onOpenUrl={(url) => void openUrl(url)}
       />
       <HostBlocks pane="about" place="after" />

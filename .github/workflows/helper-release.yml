@@ -136,7 +136,11 @@ jobs:
             echo "RELEASES_TOKEN is not set; binaries stay as workflow artifacts." >&2
             exit 1
           fi
+          # Never "latest": installed apps' update feed and the stable DMG link
+          # resolve releases/latest/download/…, and a helper release has neither
+          # latest.json nor Rotli.dmg.
           gh release create "helper-v$VERSION" assets/* \
             --repo "$REPO" \
+            --latest=false \
             --title "Rotli Helper $VERSION" \
             --notes "Rotli Helper $VERSION — the small program that lets Rotli Web save notes into the vault folder you choose, in browsers without a folder API, and chat through the AI tools on your own computer. It listens on 127.0.0.1 only and starts at login. Install from Rotli Web's setup screen (rotli.co/app), which gives the one line for your computer."
