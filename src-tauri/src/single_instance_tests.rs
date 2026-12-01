@@ -24,6 +24,25 @@ fn held(claim: Result<Claim, String>) -> InstanceLock {
     }
 }
 
+/// Claim a lock this test just released, waiting as long as a launch does.
+/// A spawned child holds a copy of its parent's descriptors until
+/// close-on-exec takes them, and the tests share one process that spawns
+/// children, so a release can show up a few milliseconds late.
+fn claim_released(support: &Path) -> InstanceLock {
+    held(try_claim_with(support, LAUNCH_RETRIES))
+}
+
+/// `holder_running`, asked until it says no or a launch's wait is over: the
+/// probe's form of `claim_released`.
+fn holder_gone(support: &Path) -> bool {
+    (0..=LAUNCH_RETRIES).any(|attempt| {
+        if attempt > 0 {
+            std::thread::sleep(RETRY_GAP);
+        }
+        !holder_running(support)
+    })
+}
+
 /// The reproduction: two launches against one support folder. The second
 /// can't take the lock while the first holds it, and takes it once the
 /// first is gone (a crash closes the descriptor the same way a drop does).
@@ -34,7 +53,7 @@ fn a_second_claim_on_one_support_folder_is_refused() {
     let first = held(try_claim_with(&support, 0));
     assert!(matches!(try_claim_with(&support, 0), Ok(Claim::Busy)), "a second process must not run launch setup");
     drop(first);
-    let _next = held(try_claim_with(&support, 0));
+    let _next = claim_released(&support);
 }
 
 /// Two support folders are two instances: the lock is per folder, not per ID.
@@ -73,7 +92,7 @@ fn the_probe_sees_a_holder_and_creates_nothing() {
     assert!(holder_running(&support));
     assert!(holder_running(&support), "a probe leaves the holder's lock in place");
     drop(lock);
-    assert!(!holder_running(&support), "a holder that is gone leaves no stale lock");
+    assert!(holder_gone(&support), "a holder that is gone leaves no stale lock");
 }
 
 /// host-seams: a support folder that is a link is refused before anything
@@ -225,18 +244,22 @@ fn only_a_matching_host_identity_takes_the_lock() {
 
 /// The lock file is opened close-on-exec, so a child (the relaunch waiter,
 /// `open`, an agent CLI) never keeps it: once the holder lets go, the next
-/// launch takes it while the child still runs.
+/// launch takes it while the child still runs. `cat` runs until its input
+/// closes, so it can't end on its own and free a lock it had kept.
 #[cfg(unix)]
 #[test]
 fn a_spawned_child_does_not_keep_the_lock() {
+    use std::process::{Command, Stdio};
     let temp = tempfile::tempdir().unwrap();
     let support = support_in(&temp);
     let lock = held(try_claim_with(&support, 0));
-    let mut child = std::process::Command::new("sleep").arg("5").spawn().unwrap();
+    let mut child = Command::new("cat").stdin(Stdio::piped()).stdout(Stdio::null()).spawn().unwrap();
     drop(lock);
-    let next = try_claim_with(&support, 0);
+    let next = try_claim_with(&support, LAUNCH_RETRIES);
+    let still_running = matches!(child.try_wait(), Ok(None));
     let _ = child.kill();
     let _ = child.wait();
+    assert!(still_running, "the claim only counts while the child runs");
     held(next);
 }
 
