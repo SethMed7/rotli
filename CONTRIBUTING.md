@@ -242,7 +242,14 @@ body mutates it). Four type-aware rules joined at the same time
 (`tsconfig.scripts.json`, two real errors surfaced), moved `lint:oxlint` after
 the parallel group so a tsc failure reads as a tsc failure instead of a
 tsgolint crash, and put the crate's `-D warnings` policy in `Cargo.toml`
-`[lints]` so a local `cargo clippy` matches CI.
+`[lints]` so a local `cargo clippy` matches CI. On 2026-11-30 every category of
+every candidate plugin was measured over the lint scope, and only rules at zero
+findings were adopted: 63 named bug-class and safety rules, plus the
+correctness rules of two new plugins, `import` and `jsx-a11y` (137 → 224 rules
+on). Thirteen `jsx-a11y` rules with findings are off, each with its count, until
+those findings are fixed with the UI they touch. A second contract test fails if
+any listed plugin stops running its rules. `.oxfmtrc.json` pins oxfmt's own
+defaults, which produced no change, so a new oxfmt default can't reformat the repo.
 React Compiler stays out of the production transform, but its Rules-of-React
 analysis runs in lint-only mode through `check:react-compiler`. The first
 measurement found 63 diagnostics; the six render-purity findings and one
