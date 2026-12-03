@@ -2272,6 +2272,28 @@
 }
 
 /* spreadsheet (xlsx/csv) viewer + the universal iframe fallback */
+/* a plain Markdown file, rendered as a note reads (components/fileMarkdown/renderedMarkdown.tsx):
+   the note editor's column and type, filling the body edge to edge */
+.md-file-view {
+  align-self: stretch;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.md-file-view > .rotli-cm-wrap {
+  flex: 1 1 auto;
+}
+.md-file-props {
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.md-file-props > summary {
+  cursor: pointer;
+}
 .file-body-sheet {
   align-items: stretch;
   justify-content: flex-start;

@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A plain Markdown file reads like a note.** A `.md` without Rotli's id that
+  opens in the file surface — a vault's root `MAP.md` or `README.md` — now
+  renders the way a note does (headings, lists, tables, code, links, and
+  `[[wikilinks]]` that open their note) instead of showing raw text. Raw in
+  the header shows the text as before, for the session. The view is
+  read-only and never writes to the file; Open externally stays.
+
 - **A host's first run can open on its own step, with a scene behind it and
   an arrival after it.** For apps built on Rotli's shell:
   `registerHost({ firstRun })` may now start with one of the host's own steps

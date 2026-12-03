@@ -36,6 +36,7 @@ export const SOURCE_ROOT_FILE_OWNERS = {
 } as const;
 
 export const COMPONENT_DIRECTORY_OWNERS = {
+  fileMarkdown: "file surface's plain Markdown view: Rendered ⇄ Raw and the read-only rendered file",
   fileOffice: "file surface Office probe, capability gate, and lazy editor mounts",
   pinnedSites: "pinned sites: the title bar buttons and the panel",
   breve: "Breve presentation feature",

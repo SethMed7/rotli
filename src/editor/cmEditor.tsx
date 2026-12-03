@@ -26,6 +26,7 @@ import { addBlockBelow, blockHandles, deleteBlock, moveBlock } from "./blockHand
 import { blockRender } from "./blockRender";
 import { choicePanelGaps } from "./choicePanelGapsField";
 import type { SlashState, PickerState, ImageGenState } from "./cmEditorState";
+import { CM_HOST, CM_SCROLL, CM_WRAP } from "./cmFrame";
 import { rotliKeymap } from "./cmKeymap";
 import { codeHighlight } from "./codeHighlight";
 import { colorPicker } from "./colorPicker";
@@ -622,7 +623,7 @@ function CmEditorImpl({
     viewRef.current = view;
     // Reuse the existing scroller styling and shared paper-canvas theming, which
     // all targets .ed-scroll (themes.css) — the CM scroller becomes the canvas
-    view.scrollDOM.classList.add("ed-scroll");
+    view.scrollDOM.classList.add(CM_SCROLL);
     const reportScrollPosition = () => {
       setCanScrollToTop(view.scrollDOM.scrollTop > SCROLL_TO_TOP_THRESHOLD);
     };
@@ -777,9 +778,9 @@ function CmEditorImpl({
   // pure churn (perf audit 2026-07-30, finding 24)
   const items = useMemo(() => filterSlashItems(slash.query), [slash.query]);
   return (
-    <div className="rotli-cm-wrap" style={{ fontSize: `${fontSize}px` }}>
+    <div className={CM_WRAP} style={{ fontSize: `${fontSize}px` }}>
       <div
-        className="rotli-cm-host"
+        className={CM_HOST}
         ref={hostRef}
         style={{ "--cm-measure": `${measureWidth}px` } as CSSProperties}
       />
