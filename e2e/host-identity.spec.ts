@@ -89,6 +89,24 @@ test("Settings › Appearance › Buddy picks the quokka, the host's own buddy, 
   await expectNoQuokka(page, ".buddy-picker");
 });
 
+test("Settings › Appearance › App icon shows a host's own choices and hands it the pick", async ({
+  page,
+}) => {
+  await asHost(page, "/?appicons");
+  await page.locator(".tabstrip").first().waitFor();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  const row = page.getByRole("group", { name: "App icon" });
+  await expect(row.getByRole("button")).toHaveText(["Light tile", "Dark tile"]);
+  await expect(row.getByRole("button", { name: "Light tile" })).toHaveAttribute("aria-pressed", "true");
+  await row.getByRole("button", { name: "Dark tile" }).click();
+  await expect(row.getByRole("button", { name: "Dark tile" })).toHaveAttribute("aria-pressed", "true");
+  await expect(row.getByRole("button", { name: "Light tile" })).toHaveAttribute("aria-pressed", "false");
+  expect(
+    await page.evaluate(() => (window as unknown as { __hostIconPicks: string[] }).__hostIconPicks),
+  ).toEqual(["dark"]);
+});
+
 test("first run names the host and shows no quokka on any screen", async ({ page }) => {
   // The island intro removes itself after a few seconds, and a loaded runner
   // can be slower than that, so note everything it ever mounted rather than

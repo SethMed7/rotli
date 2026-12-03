@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Host builds can own the App icon.** For apps built on Rotli's shell:
+  `registerHost({ appIcons })` puts the host's own choices in Settings ›
+  Appearance › App icon, and `AppHost::owns_dock_icon()` keeps Rotli from
+  setting or clearing the Dock icon, at launch or on a pick, so the host's
+  saved icon stays. Standalone Rotli is unchanged: the same six icons, the
+  same setting.
+
 - **Host builds offer buddies, and people pick one.** For apps built on
   Rotli's shell: `registerHost({ buddy: { default, extra } })` adds the host's
   own buddies beside the quokka and names the one a fresh install starts with

@@ -1886,18 +1886,25 @@ fn development_app_icon_is_embedded_for_the_default_variant() {
 
 /// Debug builds paint the blue development icon the moment the app launches,
 /// before any webview asks for it, so a `tauri dev` instance is never mistaken
-/// for the installed app in the Dock.
+/// for the installed app in the Dock. A host that owns the Dock icon
+/// (`AppHost::owns_dock_icon`) paints its own.
 #[cfg(all(target_os = "macos", debug_assertions))]
 fn apply_dev_dock_icon(app: &AppHandle) {
-    set_app_icon(app.clone(), "default".into());
+    if host::rotli_sets_dock_icon() {
+        set_app_icon(app.clone(), "default".into());
+    }
 }
 
 /// Swap the macOS Dock/app icon at runtime (Settings → Appearance → App icon).
 /// Debug builds always use the blue development icon because `tauri dev` has no
 /// app bundle to fall back to. Release builds keep the configured icon variant.
-/// AppKit's setApplicationIconImage must run on the main thread.
+/// AppKit's setApplicationIconImage must run on the main thread. Under a host
+/// that owns the Dock icon it does nothing.
 #[tauri::command]
 fn set_app_icon(app: AppHandle, variant: String) {
+    if !host::rotli_sets_dock_icon() {
+        return;
+    }
     #[cfg(target_os = "macos")]
     {
         let bytes = app_icon_bytes(&variant).map(<[u8]>::to_vec);

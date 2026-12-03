@@ -1,6 +1,7 @@
-//! The quiet start, `open_settings`, what is held for the main page and the
-//! queue of opened URLs (host.rs; docs/architecture/host-seams.md, "A quiet
-//! start", "Held for the page" and "Opened URLs").
+//! The quiet start, `open_settings`, what is held for the main page, the
+//! queue of opened URLs and the Dock icon's owner (host.rs;
+//! docs/architecture/host-seams.md, "A quiet start", "Held for the page",
+//! "Opened URLs" and "The Dock icon").
 
 use super::tests::{body, in_setup_order, IDENTITY_CHECK, OPENED_RELEASE};
 use super::*;
@@ -347,4 +348,17 @@ fn no_urls_are_pending_after_the_release_or_in_standalone() {
     let host = src("host.rs");
     let production = &host[..host.find("#[cfg(test)]").unwrap()];
     assert!(body(production, "pending_opened_urls").contains("pending_in(&OPENED)"));
+}
+
+/// Rotli's Dock icon calls ask `rotli_sets_dock_icon` first: the debug
+/// icon at launch and the `set_app_icon` command.
+#[test]
+fn a_host_that_owns_the_dock_icon_keeps_rotli_from_setting_it() {
+    let lib = src("lib.rs");
+    let setup = lib.split("fn apply_dev_dock_icon(app: &AppHandle) {").nth(1).unwrap();
+    assert!(setup[..setup.find('}').unwrap()].contains("host::rotli_sets_dock_icon()"), "{setup}");
+    let command = lib.split("fn set_app_icon(app: AppHandle, variant: String) {").nth(1).unwrap();
+    let head = &command[..command.find("#[cfg").unwrap()];
+    assert!(head.contains("if !host::rotli_sets_dock_icon() {"), "{head}");
+    assert!(rotli_sets_dock_icon(), "standalone, and before any launch, Rotli sets it");
 }
