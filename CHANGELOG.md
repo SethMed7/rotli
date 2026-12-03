@@ -20,7 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   draft is never replaced. Split view, ⌘T, ⌘W and restored layouts keep
   working under every mode. A host may set the starting modes
   (`registerHost({ tabs })`).
-
+- **A host can give the app its own look.** For apps built on Rotli's shell:
+  `registerHost` takes `themeFamilies` (the families offered; with one, no
+  family grid, no Primary color and a sun that flips light and dark),
+  `appearance.hide` (Appearance sections left out, their saved values kept),
+  `paneHeads: "bare"` (a plain headline and no scenery on Settings' panes),
+  `Backdrop` (a picture behind a clear titlebar and a tinted sidebar, the
+  content kept on a solid sheet, solid again under Reduce transparency),
+  `settingsGroups` (Settings' nav under group labels, the rest under
+  "Advanced") and `sidebarLabels: "sentence"`. A plain first run's folder row
+  now says "Connected" with the folder's path once one is picked. Standalone
+  Rotli is unchanged.
 - **A host's first run can open on its own step, with a scene behind it and
   an arrival after it.** For apps built on Rotli's shell:
   `registerHost({ firstRun })` may now start with one of the host's own steps

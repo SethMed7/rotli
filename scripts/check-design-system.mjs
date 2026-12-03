@@ -282,6 +282,8 @@ const injectedWithFallback = new Set([
   "--chat-prompt-menu-left",
   "--chat-prompt-menu-top",
   "--chat-prompt-menu-width",
+  // a host's stylesheet may set it over its backdrop (src/host/hostLook.ts)
+  "--host-sidebar-tint",
 ]);
 const concatenatedPrefixes = ["--accent-swatch-", "--quokka-line-"];
 for (const file of definitionSources.filter((f) => f.endsWith(".css") || f.endsWith(".html"))) {

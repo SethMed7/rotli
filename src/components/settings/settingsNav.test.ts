@@ -3,7 +3,15 @@ import { expect, test } from "bun:test";
 import type { ComponentType } from "react";
 
 import type { AppHost, HostSettingsPane } from "../../host/registry";
-import { BUILTIN_NAV, NOTES_PANES, hiddenPanes, opensPane, settingsNav, watchPanes } from "./settingsNav";
+import {
+  BUILTIN_NAV,
+  NOTES_PANES,
+  groupedNav,
+  hiddenPanes,
+  opensPane,
+  settingsNav,
+  watchPanes,
+} from "./settingsNav";
 
 const Pane = () => null;
 const glyph = () => null;
@@ -180,4 +188,47 @@ test("a host's pane component may take no props, as before", () => {
   const Plain: ComponentType = () => null;
   const entry: HostSettingsPane = { id: "plain", label: "Plain", glyph, Pane: Plain };
   expect(ids({ settingsPanes: [entry] })).toContain("plain");
+});
+
+test("no groups: one unlabelled group, the nav as it is", () => {
+  const nav = settingsNav("desktop", null);
+  expect(groupedNav(nav, null)).toEqual([{ label: null, entries: nav }]);
+});
+
+test("a host's groups list their panes in its order, then the rest under Advanced", () => {
+  const host: AppHost = {
+    notes: false,
+    settingsPanes: [pane("account")],
+    settingsGroups: [
+      { label: "Your account", panes: ["account", "general"] },
+      // a notes pane this build doesn't show is skipped, and an empty group dropped
+      { label: "Notes", panes: ["brain"] },
+      { label: "Look", panes: ["appearance"] },
+    ],
+  };
+  const groups = groupedNav(settingsNav("desktop", host), host);
+  expect(groups.map(({ label, entries }) => [label, entries.map((entry) => entry.id)])).toEqual([
+    ["Your account", ["account", "general"]],
+    ["Look", ["appearance"]],
+    ["Advanced", ["connections", "about"]],
+  ]);
+});
+
+test("the last group takes the host's label, and goes when every pane has a group", () => {
+  const host: AppHost = {
+    notes: false,
+    words: { otherPanesGroup: "More" },
+    settingsGroups: [{ label: "All", panes: ["general", "appearance"] }],
+  };
+  expect(groupedNav(settingsNav("desktop", host), host).map((group) => group.label)).toEqual(["All", "More"]);
+  const whole: AppHost = {
+    notes: false,
+    settingsGroups: [{ label: "All", panes: ["general", "appearance", "connections", "about"] }],
+  };
+  expect(groupedNav(settingsNav("desktop", whole), whole).map((group) => group.label)).toEqual(["All"]);
+});
+
+test("a group naming a pane no build has throws", () => {
+  const host: AppHost = { settingsGroups: [{ label: "A", panes: ["nowhere"] }] };
+  expect(() => groupedNav(settingsNav("desktop", host), host)).toThrow("unknown pane");
 });

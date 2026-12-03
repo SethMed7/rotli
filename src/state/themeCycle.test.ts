@@ -90,3 +90,32 @@ describe("what the titlebar sun cycles", () => {
     expect(solidThemeLabel({ family: "tesven", mode: "dark" })).toBe("Tesven Dark");
   });
 });
+
+test("a host's families: All and My picks walk only theirs, and one family flips light and dark", () => {
+  const two = ["ocean", "iris"] as const;
+  // All: Ocean Dark → Iris Light, skipping the families between
+  expect(nextTheme({ theme: "dark", themeFamily: "ocean" }, false, "all", [], two)).toEqual({
+    family: "iris",
+    mode: "light",
+  });
+  // and Iris Dark wraps to Ocean Light
+  expect(nextTheme({ theme: "dark", themeFamily: "iris" }, false, "all", [], two)).toEqual({
+    family: "ocean",
+    mode: "light",
+  });
+  // a pick outside the families drops out; one valid pick is no cycle
+  expect(
+    nextTheme({ theme: "light", themeFamily: "ocean" }, false, "picks", ["warm-dark", "ocean-dark"], two),
+  ).toEqual({ family: "ocean", mode: "dark" });
+  // one family: every cycle flips that family's light and dark
+  for (const cycle of ["family", "picks", "all"] as const)
+    expect(
+      nextTheme(
+        { theme: "light", themeFamily: "grove" },
+        false,
+        cycle,
+        ["warm-dark", "iris-light"],
+        ["grove"],
+      ),
+    ).toEqual({ family: "grove", mode: "dark" });
+});

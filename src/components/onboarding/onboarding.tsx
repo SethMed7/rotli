@@ -7,6 +7,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { DEFAULT_QUOKKA_ACCESSORY_HUE, DEFAULT_QUOKKA_CUSTOM_HUE } from "../../brand/quokka";
+import { offeredThemeFamilies, singleThemeFamily } from "../../host/look";
 import {
   hostSetupStep,
   plainFirstRun,
@@ -250,31 +251,38 @@ function YouScreen({
       </label>
       {setupThemeChoice() && (
         <>
-          <SetupChoiceGroup
-            label="Theme"
-            value={family}
-            onChange={(next: ThemeFamily) => useUiStore.getState().setThemeFamily(next)}
-            options={THEME_FAMILY_PRESENTATIONS.map(({ family: optionFamily, lightLabel, darkLabel }) => ({
-              value: optionFamily,
-              title: themeFamilyName(optionFamily),
-              // the site's lit orbs, Light and Dark (the owner, 2026-09-30)
-              detail: (
-                <span className="setup-theme-pair" aria-hidden="true">
-                  <span className="setup-orb" data-orb={`${optionFamily}-light`} title={lightLabel} />
-                  <span className="setup-orb" data-orb={`${optionFamily}-dark`} title={darkLabel} />
-                </span>
-              ),
-            }))}
-          />
+          {/* a host offering one family has no family or accent to pick */}
+          {!singleThemeFamily() && (
+            <SetupChoiceGroup
+              label="Theme"
+              value={family}
+              onChange={(next: ThemeFamily) => useUiStore.getState().setThemeFamily(next)}
+              options={THEME_FAMILY_PRESENTATIONS.filter(({ family: optionFamily }) =>
+                offeredThemeFamilies().includes(optionFamily),
+              ).map(({ family: optionFamily, lightLabel, darkLabel }) => ({
+                value: optionFamily,
+                title: themeFamilyName(optionFamily),
+                // the site's lit orbs, Light and Dark (the owner, 2026-09-30)
+                detail: (
+                  <span className="setup-theme-pair" aria-hidden="true">
+                    <span className="setup-orb" data-orb={`${optionFamily}-light`} title={lightLabel} />
+                    <span className="setup-orb" data-orb={`${optionFamily}-dark`} title={darkLabel} />
+                  </span>
+                ),
+              }))}
+            />
+          )}
           <div className="setup-mode-row">
             <span>Mode</span>
             <ThemeModeChoice value={theme} onChange={(next) => useUiStore.getState().setTheme(next)} />
             <small>{theme === "system" ? "Follows macOS" : `System is off · ${theme}`}</small>
           </div>
-          <div className="setup-accent">
-            <span>Accent</span>
-            <AccentRow />
-          </div>
+          {!singleThemeFamily() && (
+            <div className="setup-accent">
+              <span>Accent</span>
+              <AccentRow />
+            </div>
+          )}
         </>
       )}
       {after}

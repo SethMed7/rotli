@@ -38,7 +38,7 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
   // back from a later screen keeps what was chosen (no intro, no reset)
   const [resumed, setResumed] = useState(false);
   // the folder a plain first run's row picked, kept through Back and on again
-  const [pickedFolder, setPickedFolder] = useState<string | null>(null);
+  const [pickedFolder, setPickedFolder] = useState<{ name: string; path: string } | null>(null);
   const finish = () => finishFirstRun(APP_VERSION);
   const go = (next: OnboardingPhase, back = false) => {
     setResumed(back);
@@ -155,9 +155,10 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
               onDone: after,
               ...(rows
                 ? {
-                    picked: pickedFolder,
-                    onPicked: (name: string) => {
-                      setPickedFolder(name);
+                    picked: pickedFolder?.name ?? null,
+                    pickedPath: pickedFolder?.path ?? null,
+                    onPicked: (name: string, path: string) => {
+                      setPickedFolder({ name, path });
                       setVaultPending(false);
                       return flushSettingsNow();
                     },

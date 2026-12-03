@@ -4,10 +4,10 @@
 // and blocks, orders the nav, says whether notes are part of the app and
 // whether Rotli's pane heads keep their quokka, offers its own buddies (or
 // withdraws the quokka) and its own App icon choices (owning the Dock icon),
-// draws its own scene and arrival around a plain first run, and
-// supplies its own name and wording where Rotli's would read wrong. The
-// registry locks on its first read, so what the app rendered with never
-// changes under it.
+// draws its own scene and arrival around a plain first run, gives the app's
+// chrome its own look (hostLook.ts), and supplies its own name and wording
+// where Rotli's would read wrong. The registry locks on its first read, so
+// what the app rendered with never changes under it.
 // docs/architecture/host-seams.md
 
 import type { ComponentType, ReactNode } from "react";
@@ -15,6 +15,7 @@ import type { ComponentType, ReactNode } from "react";
 import { type TabsPrefs, validateHostTabs } from "../lib/tabsMode";
 import { THEME_FAMILIES, type ThemeFamily } from "../state/themeChoices";
 import { type HostContent, frozenThanksCard, validateHostContent } from "./hostContent";
+import { type HostLook, frozenHostLook, validateHostLook } from "./hostLook";
 
 /** A Settings row's glyph, the same shape as Rotli's own (components/glyphs). */
 export type HostGlyph = (props: { size?: number }) => ReactNode;
@@ -91,6 +92,8 @@ export interface HostWords {
    * version row, the third-party credits and a host's own `feedback` link
    * stay either way. */
   aboutBody?: string | null;
+  /** The last Settings nav group's label (hostLook.ts); "Advanced" when absent. */
+  otherPanesGroup?: string;
 }
 
 /** First run's built-in steps, in Rotli's own order. */
@@ -237,7 +240,7 @@ export interface HostAppIcons {
   pick: (id: string) => void;
 }
 
-export interface AppHost extends HostContent {
+export interface AppHost extends HostContent, HostLook {
   /** Whether notes are part of this app. False: the window is Settings, with
    * no notes panes and no way back to notes. Default true. */
   notes?: boolean;
@@ -249,14 +252,10 @@ export interface AppHost extends HostContent {
   words?: HostWords;
   /** The About row's glyph, where Rotli shows its quokka. */
   aboutGlyph?: HostGlyph;
-  /** The heading of each built-in pane: Rotli's quokka and object ("rotli",
-   * the default), or the scenery alone, as a host's own panes show ("plain"). */
-  paneHeads?: "rotli" | "plain";
   /** The theme family a fresh install, first run, Skip setup and Reset start
-   * on: any of Rotli's family ids. Absent, Rotli's own ("warm"). */
+   * on: any of Rotli's family ids. Absent, the first of `themeFamilies`, or Rotli's ("warm"). */
   themeFamily?: ThemeFamily;
-  /** Settings › Appearance › Tabs before the person picks: each of Notes and
-   * Chat is "always", "multiple" or "never". Absent, "always", as standalone. */
+  /** Starting Tabs modes for Notes and Chat ("always", "multiple", "never"); absent, "always". */
   tabs?: Partial<TabsPrefs>;
   /** The buddies this build offers and the one a fresh install starts with.
    * Absent: Rotli's quokka, as standalone. */
@@ -312,6 +311,7 @@ export function createHostRegistry(): HostRegistry {
         throw new Error("A host's product mark is a component that takes a size");
       validateBuddies(next.buddy);
       validateAppIcons(next.appIcons);
+      validateHostLook(next);
       // copied before it is checked, so the checked card is the kept one
       const kept =
         next.thanksCard === undefined ? next : { ...next, thanksCard: frozenThanksCard(next.thanksCard) };
@@ -331,6 +331,7 @@ export function createHostRegistry(): HostRegistry {
         ...(next.buddy === undefined
           ? {}
           : { buddy: Object.freeze({ ...next.buddy, extra: Object.freeze([...(next.buddy.extra ?? [])]) }) }),
+        ...frozenHostLook(next),
       });
     },
     read() {
@@ -461,7 +462,7 @@ export function inlineName(host: AppHost | null = appHost()): string {
 
 /** The theme family a fresh start uses, or null for Rotli's own default. */
 export function hostThemeFamily(host: AppHost | null = appHost()): ThemeFamily | null {
-  return host?.themeFamily ?? null;
+  return host?.themeFamily ?? host?.themeFamilies?.[0] ?? null;
 }
 
 /** Every buddy id this build offers: the quokka unless the host withdrew it,
@@ -525,9 +526,9 @@ export function notesSectionTag(host: AppHost | null = appHost()): string | null
   return host?.words?.notesSectionTag || null;
 }
 
-/** Whether built-in pane heads drop the quokka and its object. */
+/** Whether built-in pane heads drop the quokka and its object ("bare" too). */
 export function plainPaneHeads(host: AppHost | null = appHost()): boolean {
-  return host?.paneHeads === "plain";
+  return host?.paneHeads === "plain" || host?.paneHeads === "bare";
 }
 
 /** The Dock switch's words, or null where a host retired the row. */
