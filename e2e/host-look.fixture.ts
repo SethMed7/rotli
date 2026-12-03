@@ -7,7 +7,8 @@
 
 import { createElement as h } from "react";
 
-import { type HostBackdropProps, registerHost } from "../src/host/registry";
+import type { HostBackdropProps } from "../src/host/hostLook";
+import { registerHost } from "../src/host/registry";
 
 /** A soft two-tone gradient, one pair of tones per mode. */
 function GradientBackdrop({ theme }: HostBackdropProps) {

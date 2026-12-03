@@ -5,10 +5,9 @@
 // whether Rotli's pane heads keep their quokka, offers its own buddies (or
 // withdraws the quokka) and its own App icon choices (owning the Dock icon),
 // draws its own scene and arrival around a plain first run, gives the app's
-// chrome its own look (hostLook.ts), and
-// supplies its own name and wording where Rotli's would read wrong. The
-// registry locks on its first read, so what the app rendered with never
-// changes under it.
+// chrome its own look (hostLook.ts), and supplies its own name and wording
+// where Rotli's would read wrong. The registry locks on its first read, so
+// what the app rendered with never changes under it.
 // docs/architecture/host-seams.md
 
 import type { ComponentType, ReactNode } from "react";
@@ -16,8 +15,6 @@ import type { ComponentType, ReactNode } from "react";
 import { THEME_FAMILIES, type ThemeFamily } from "../state/themeChoices";
 import { type HostContent, frozenThanksCard, validateHostContent } from "./hostContent";
 import { type HostLook, frozenHostLook, validateHostLook } from "./hostLook";
-
-export type { AppearanceSection, HostBackdropProps, HostLook, HostSettingsGroup } from "./hostLook";
 
 /** A Settings row's glyph, the same shape as Rotli's own (components/glyphs). */
 export type HostGlyph = (props: { size?: number }) => ReactNode;
