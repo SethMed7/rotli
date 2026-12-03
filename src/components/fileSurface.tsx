@@ -42,7 +42,8 @@ import { deriveSheetFacts, describeShape, formatStamp, sizeLine, truncatedRowsNo
 import * as sheetKinds from "../sheets/kinds";
 import { type SheetTable, parseWorkbook } from "../sheets/view";
 import { type MenuSpec, useContextMenu } from "../state/contextMenu";
-import { FileHeaderMarks, FileViewButton, HtmlViewModes } from "./fileHeaderMarks";
+import { FileHeaderMarks, FileViewButton, HtmlViewModes, RawFileText } from "./fileHeaderMarks";
+import { MarkdownViewModes, TextFileBody } from "./fileMarkdown/markdownModes";
 import { OfficeMount } from "./fileOffice/officeMount";
 import { officeEditability, probeOffice } from "./fileOffice/officeProbe";
 
@@ -430,6 +431,7 @@ export function FileSurface({ paneId, fileId }: { paneId: string; fileId: string
         <FileHeaderMarks {...{ kind, ext, stat, probed, tooLarge, sheetEditable, documentEditable }} />
         <span className="file-head-gap" aria-hidden="true" />
         {kind === "html" && !tooLarge && <HtmlViewModes mode={htmlMode} onChange={setHtmlMode} />}
+        {kind === "text" && <MarkdownViewModes fileId={fileId} name={name} />}
         {kind === "image" && imgNat && (
           <button
             type="button"
@@ -627,7 +629,7 @@ export function FileSurface({ paneId, fileId }: { paneId: string; fileId: string
                 Showing the first {formatBytes(TEXT_VIEW_BYTES)} of {formatBytes(textCutOf)}.
               </p>
             )}
-            <pre className="file-text">{text || "(empty file)"}</pre>
+            <TextFileBody fileId={fileId} name={name} text={text} />
           </>
         )}
 
@@ -662,7 +664,7 @@ export function FileSurface({ paneId, fileId }: { paneId: string; fileId: string
           <iframe className="file-html" title={name} sandbox="" srcDoc={htmlPreviewDoc(text, url)} />
         )}
         {!err && kind === "html" && !tooLarge && htmlMode === "code" && text !== null && (
-          <pre className="file-text">{text || "(empty file)"}</pre>
+          <RawFileText text={text} />
         )}
 
         {!err && kind === "html" && tooLarge && <p className="file-loading">{tooLargeToView()}</p>}

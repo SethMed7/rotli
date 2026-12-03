@@ -55,23 +55,43 @@ export function FileHeaderMarks({
   return null;
 }
 
-/** HTML view controls change rendering mode; they do not own tabpanels. */
-export function HtmlViewModes({
+/** A file's view modes (html Preview ⇄ Code, Markdown Rendered ⇄ Raw): they
+ * change rendering mode; they do not own tabpanels. */
+export function ViewModes<T extends string>({
+  options,
   mode,
   onChange,
 }: {
-  mode: "preview" | "code";
-  onChange: (mode: "preview" | "code") => void;
+  options: readonly (readonly [T, string])[];
+  mode: T;
+  onChange: (mode: T) => void;
 }) {
   return (
     <div className="file-mode-tabs" role="group" aria-label="View mode">
-      {(["preview", "code"] as const).map((value) => (
+      {options.map(([value, label]) => (
         <FileViewButton key={value} active={mode === value} onClick={() => onChange(value)}>
-          {value === "preview" ? "Preview" : "Code"}
+          {label}
         </FileViewButton>
       ))}
     </div>
   );
+}
+
+const HTML_MODES = [
+  ["preview", "Preview"],
+  ["code", "Code"],
+] as const;
+
+export function HtmlViewModes(props: {
+  mode: "preview" | "code";
+  onChange: (mode: "preview" | "code") => void;
+}) {
+  return <ViewModes options={HTML_MODES} {...props} />;
+}
+
+/** A text file's raw text, as the file surface shows it. */
+export function RawFileText({ text }: { text: string }) {
+  return <pre className="file-text">{text || "(empty file)"}</pre>;
 }
 
 /** HTML modes and sheet pages share the same pressed-state button grammar. */

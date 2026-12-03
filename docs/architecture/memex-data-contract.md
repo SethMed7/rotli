@@ -355,6 +355,16 @@ second user-visible product or storage location.
   typed embed fences (and Obsidian's whole-line `![[file]]` embeds, read as the
   same live editors since 2026-10-13; grammar in `SYNTAX.md`), wikilinks, note
   frontmatter, and note-native workflows.
+- A plain Markdown file that reaches the file surface by its path (one the
+  walk keeps out of the notes — a memex's root `MAP.md` — or one opened from a
+  chat, an embed's Open, or a restored layout) renders the way a note reads:
+  headings, lists, tables, code, links, and `[[wikilinks]]` that open their
+  note. The header's Rendered ⇄ Raw pick shows the raw text instead; the pick
+  lasts for the session only. A leading block of another tool's properties is
+  set apart, raw, under Properties. This view is read-only: it never writes
+  the file, its frontmatter, or anything else (it holds no document buffer
+  and refuses every change; `src/components/fileMarkdown/renderedMarkdown.tsx`), and Open
+  externally stays.
   DOCX documents, sheets, and Excalidraw boards are secondary bonus work
   surfaces with conventional file behavior, not parallel note systems. Slash
   commands activate in paragraph or list-item content; list markers remain in
