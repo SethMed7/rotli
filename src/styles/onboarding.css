@@ -1461,6 +1461,18 @@
 .onb[data-look="plain"] .setup-content h1 {
   max-width: none;
 }
+/* a host's scene (HostFirstRun.Scene): the whole window, behind the step,
+   whose flat ground turns clear so the scene shows through */
+.setup-scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.setup-scene ~ .onb[data-look="plain"] {
+  z-index: 1;
+  background: transparent;
+}
 /* a host's blocks keep their own layout; Rotli gives them the column */
 .setup-host-blocks {
   display: flex;

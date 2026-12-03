@@ -341,6 +341,8 @@ export function Onboarding({
   resumed?: boolean;
 }) {
   const plain = plainFirstRun();
+  // the first step opens setup: Rotli's You, or a host's own step before it
+  const first = step === order[0];
   const hostStep = hostSetupStep(step);
   const screen = hostStep ? null : (step as SetupScreen);
   const words = screen ? setupStepWords(screen) : {};
@@ -349,7 +351,7 @@ export function Onboarding({
     useMemo(() => [...blocks.before, ...blocks.after, ...(hostStep ? [hostStep] : [])], [blocks, hostStep]),
   );
   // a fresh first run opens on the island (onboardingScenery.tsx); a plain one doesn't
-  const [intro, setIntro] = useState(() => !plain && introWanted(step === "you" && !resumed));
+  const [intro, setIntro] = useState(() => !plain && introWanted(first && !resumed));
   // a short window: the step scrolls, and says so
   const [stageRef, showScrollCue, stageScrolls] = useStageScrollCue();
   const advance = () => {
@@ -364,7 +366,7 @@ export function Onboarding({
   // reset here: a fresh install and Reset & re-onboard already start in Rotli
   // Light with the plain quokka, and a relaunch mid-setup keeps what was picked.
   useEffect(() => {
-    if (step !== "you" || resumed) return;
+    if (!first || resumed) return;
     const ui = useUiStore.getState();
     const firstWindow = firstRunWindow(ui.onboarded, ui.onboardingVersion);
     useUiStore.setState(firstWindow);
@@ -375,7 +377,7 @@ export function Onboarding({
     // the Librarian screen is two screens away: probe local models and
     // signed-in clients now so it opens already knowing what this Mac has
     startSetupDetection();
-  }, [step, resumed]);
+  }, [first, resumed]);
 
   const companion = screen ? COMPANION[screen] : null;
   const before = <StepBlocks blocks={blocks.before} />;
@@ -441,13 +443,16 @@ export function Onboarding({
               onClick={() => {
                 // a first run's first screen falls back to the defaults; later
                 // screens keep what was picked and their own defaults. Someone
-                // returning keeps everything they had (1.8.0 re-onboarding)
+                // returning keeps everything they had (1.8.0 re-onboarding). A
+                // host's step first keeps what it chose: a fresh install is at
+                // the defaults already, but for what that step set
                 const ui = useUiStore.getState();
-                if (step === "you" && isFirstRun(ui.onboarded, ui.onboardingVersion)) skipToDefaults();
+                if (first && step === "you" && isFirstRun(ui.onboarded, ui.onboardingVersion))
+                  skipToDefaults();
                 onSkip();
               }}
             >
-              {step === "you" ? "Skip setup" : "Skip the rest"}
+              {first ? "Skip setup" : "Skip the rest"}
             </button>
           ) : (
             <span />

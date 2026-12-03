@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A host's first run can open on its own step, with a scene behind it and
+  an arrival after it.** For apps built on Rotli's shell:
+  `registerHost({ firstRun })` may now start with one of the host's own steps
+  before You, and a plain first run takes a `Scene` (drawn behind every step,
+  kept mounted from one to the next) and an `Arrival` (drawn after Finish in
+  place of the thank-you card). `buddy: { quokka: false }` withdraws the
+  quokka from a host build, so a saved quokka shows no buddy. Standalone
+  Rotli is unchanged.
+
 - **Host builds can own the App icon.** For apps built on Rotli's shell:
   `registerHost({ appIcons })` puts the host's own choices in Settings ›
   Appearance › App icon, and `AppHost::owns_dock_icon()` keeps Rotli from

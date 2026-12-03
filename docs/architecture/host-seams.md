@@ -1320,9 +1320,9 @@ check's unit test keeps each of those rows as a fixture.
   `hydratePersistedState`), never kept in a module constant. Standalone
   starts on `warm` as before. Every family keeps its tuned light and dark
   environments; the host picks one, it doesn't add one.
-- **`buddy: { default?, extra? }`**: the buddies this build offers and the
-  one a fresh install starts with. Rotli's quokka is the first buddy and is
-  offered in every build; a host adds its own as `extra`, each
+- **`buddy: { default?, extra?, quokka? }`**: the buddies this build offers
+  and the one a fresh install starts with. Rotli's quokka is the first buddy
+  and is offered unless the host says `quokka: false`; a host adds its own as `extra`, each
   `{ id, name, Character }`, where `Character` takes the props the quokka's
   does (`name`, the pose Rotli asks for; `size`; `className`; and the quokka's
   own look options, which it may ignore). `default` is `"quokka"` (when
@@ -1330,6 +1330,13 @@ check's unit test keeps each of those rows as a fixture.
   unknown default, a duplicate id, an id of `"quokka"` or `"none"`, and an id
   that isn't lower-case letters, digits and `-` (at most 40). The ids are
   saved, so a shipped id never changes.
+  - **`quokka: false`** withdraws the quokka from this build: it isn't in the
+    picker, it can't be the default, and it is never drawn. A saved
+    `"quokka"` (from before the host withdrew it, or from a build that
+    offered it) is then an id this build doesn't offer, so it shows no buddy
+    and goes back to the file untouched; an install that finished first run
+    with nothing saved gets the host's default instead of the quokka. With no
+    buddy left but None, Appearance shows no picker.
   - **The choice.** Settings › Appearance › Buddy (None, Quokka, then the
     host's buddies, the current one highlighted) shows only under a host;
     standalone gets no new switch and keeps the quokka. The choice is one
@@ -1538,9 +1545,13 @@ Rotli gives the slots and the order; what goes in them is the host's. With no
   private merge thread's plain first run, behind this option.
 - **`order`**: the step ids in order, Rotli's (`you`, `vault`, `librarian`,
   `shortcuts`) and the host's. Where the build registers no system-wide
-  shortcut, `shortcuts` leaves the order, named or not (`offeredSteps`). It starts with `you`, which sets up the first
-  window, and holds `vault`, the one thing setup can't do without. Absent:
-  Rotli's four, then the host's steps.
+  shortcut, `shortcuts` leaves the order, named or not (`offeredSteps`). It
+  holds `you` and `vault`, the one thing setup can't do without, and starts
+  with `you` or one of the host's own steps (a theme picked before the name,
+  say). Whichever step is first sets up the first window, says "Skip setup"
+  and shows no Back; the rest say "Skip the rest". Only You first resets to
+  the defaults on Skip, as standalone does: a host's first step keeps what it
+  chose. Absent: Rotli's four, then the host's steps.
 - **`steps`**: a host's own screens (`HostSetupStep`): an id that isn't
   Rotli's, a progress label, a heading, an optional lede and primary, and a
   `Body`. Each must sit in the order.
@@ -1555,7 +1566,19 @@ Rotli gives the slots and the order; what goes in them is the host's. With no
   (You and the folder step), and the primary button. Each falls back to
   Rotli's.
 - **`themeChoice: false`**: the You step drops the theme, mode and accent;
-  they wait in Settings › Appearance.
+  they wait in Settings › Appearance (or in a host step of its own).
+- **`Scene`**: a component drawn behind a plain first run, full window, from
+  the first step to the folder step. It takes `{ step, order }`, so it can
+  move with the steps and count them. It is mounted once, outside the steps'
+  own screens (`setupFlow.tsx`, in `.setup-scene`), so it carries on across a
+  step change instead of starting over; the step's flat ground turns clear
+  over it. It is decoration: `aria-hidden`, no pointer events, and every step
+  reads the same without it. It needs `plain: true`; registration throws
+  otherwise.
+- **`Arrival`**: a component drawn after Finish in place of the thank-you
+  card, over the app, with `{ start, tour }`: Start now and Take the tour, as
+  the card's buttons do. It draws everything itself, full window, and stays
+  until it calls one of them. With `thanksCard: false` there is neither.
 - **Saved phases.** A host's step is saved as `host:<id>`. A saved phase the
   order doesn't hold (a host step since removed, a step the host left out, or
   a host's phase read by standalone Rotli) starts setup again at the first

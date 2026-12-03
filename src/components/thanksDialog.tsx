@@ -10,9 +10,9 @@
 // no chip around them; the banner is no longer saved or downloaded; and Take
 // the tour comes first, with Start now the primary on the right.
 
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 
-import { plainFirstRun, productName } from "../host/registry";
+import { type HostArrivalProps, hostArrival, plainFirstRun, productName } from "../host/registry";
 import {
   type ThanksCardContent,
   type ThanksShare,
@@ -31,23 +31,38 @@ import { WebDialogFrame } from "./webDialogFrame";
 export function ThanksDialog() {
   const open = useOnboardingThanks((s) => s.open);
   const content = open ? thanksCardContent() : null;
-  return content ? <ThanksCard content={content} /> : null;
+  if (!content) return null;
+  // a host's own arrival stands in for the card (HostFirstRun.Arrival)
+  const Arrival = hostArrival();
+  return Arrival ? <HostArrival Arrival={Arrival} /> : <ThanksCard content={content} />;
+}
+
+/** The card's two ways on, shared by the card and a host's arrival. */
+function useThanksExits(): HostArrivalProps {
+  const hide = useOnboardingThanks((s) => s.hide);
+  return {
+    start: () => {
+      hide();
+      showSettingsHintNow();
+    },
+    tour: () => {
+      hide();
+      startTour();
+    },
+  };
+}
+
+function HostArrival({ Arrival }: { Arrival: ComponentType<HostArrivalProps> }) {
+  const { start, tour } = useThanksExits();
+  return <Arrival start={start} tour={tour} />;
 }
 
 function ThanksCard({ content }: { content: ThanksCardContent }) {
   const { body, repoUrl, share, site } = content;
-  const hide = useOnboardingThanks((s) => s.hide);
+  const { start: startNow, tour: takeTour } = useThanksExits();
   const [status, setStatus] = useState("");
   const [sharing, setSharing] = useState(false);
 
-  const takeTour = () => {
-    hide();
-    startTour();
-  };
-  const startNow = () => {
-    hide();
-    showSettingsHintNow();
-  };
   const passOn = async (button: HTMLElement, what: ThanksShare) => {
     setSharing(true);
     setStatus("");
