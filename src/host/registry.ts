@@ -2,8 +2,9 @@
 // exactly as it always has. A host build registers once, from a module its
 // own entry imports before Rotli's `src/main.tsx`, and adds Settings panes
 // and blocks, orders the nav, says whether notes are part of the app and
-// whether Rotli's pane heads keep their quokka, offers its own buddies and
-// its own App icon choices (owning the Dock icon), and
+// whether Rotli's pane heads keep their quokka, offers its own buddies (or
+// withdraws the quokka) and its own App icon choices (owning the Dock icon),
+// draws its own scene and arrival around a plain first run, and
 // supplies its own name and wording where Rotli's would read wrong. The
 // registry locks on its first read, so what the app rendered with never
 // changes under it.
@@ -130,20 +131,44 @@ export interface HostStepBlock extends HostReadiness {
   Block: ComponentType;
 }
 
+/** What a plain first run hands a host's scene: the step showing now and
+ * every step in order, so the scene can move with the steps and count them. */
+export interface HostSceneProps {
+  step: string;
+  order: readonly string[];
+}
+
+/** What Rotli hands a host's arrival, the screen after Finish: Start now
+ * (into the app, as the thank-you card's) and Take the tour. */
+export interface HostArrivalProps {
+  start: () => void;
+  tour: () => void;
+}
+
 /** How first run goes under a host. Absent: Rotli's own four steps, as ever. */
 export interface HostFirstRun {
   /** One centred column on the theme's flat ground: no scenery, no companion,
    * no intro; the thank-you card is words alone; a folder is a row with its
    * own button, and the step's primary moves on once one is chosen. */
   plain?: boolean;
-  /** Step ids in order, Rotli's and the host's. It starts with "you" and holds
-   * "vault"; absent, Rotli's four and then the host's steps. */
+  /** Step ids in order, Rotli's and the host's. It holds "you" and "vault",
+   * and starts with "you" or a host's own step; absent, Rotli's four and then
+   * the host's steps. */
   order?: readonly string[];
   steps?: readonly HostSetupStep[];
   blocks?: readonly HostStepBlock[];
   words?: Partial<Record<SetupStepId, HostStepWords>>;
   /** Whether the You step offers the theme, mode and accent. Default true. */
   themeChoice?: boolean;
+  /** Drawn behind a plain first run, full window, across every step: one
+   * mount from the first step to the folder step, so it can move between
+   * them. Decoration only: it is hidden from assistive tech, and the steps
+   * stay readable without it. Needs `plain`. */
+  Scene?: ComponentType<HostSceneProps>;
+  /** Drawn full window after Finish in place of the thank-you card, over the
+   * app, until it calls `start` or `tour`. With `thanksCard: false` there is
+   * neither. */
+  Arrival?: ComponentType<HostArrivalProps>;
 }
 
 /** Rotli's own buddy, offered in every build. */
@@ -174,6 +199,10 @@ export interface HostBuddy {
 
 /** The buddies a host offers. */
 export interface HostBuddies {
+  /** Whether this build offers Rotli's quokka. Default true. False: it is
+   * never shown and the picker leaves it out; a saved "quokka" then reads as
+   * no buddy, and the saved value stays in the file untouched. */
+  quokka?: boolean;
   /** The buddy a fresh install starts with: "quokka", "none" or one of
    * `extra`'s ids. Absent: "quokka". An install that finished first run before
    * keeps the quokka until the person picks another. */
@@ -312,6 +341,8 @@ const BUDDY_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 function validateBuddies(buddy: HostBuddies | undefined): void {
   if (buddy === undefined) return;
   const extra = buddy.extra ?? [];
+  if (buddy.quokka !== undefined && typeof buddy.quokka !== "boolean")
+    throw new Error("A host's quokka choice is true or false");
   for (const { id, name, Character } of extra) {
     if (typeof id !== "string" || !BUDDY_ID.test(id))
       throw new Error("A host's buddy id is lower-case letters, digits and -, at most 40 characters");
@@ -359,13 +390,25 @@ function validateFirstRun(firstRun: HostFirstRun | undefined): void {
   if (new Set(order).size !== order.length) throw new Error("A first-run step is named twice");
   const unknown = order.filter((id) => !builtIn.includes(id) && !hostIds.includes(id));
   if (unknown.length) throw new Error(`Unknown first-run steps: ${unknown.join(", ")}`);
-  if (order[0] !== "you" || !order.includes("vault"))
-    throw new Error('A first run starts with "you" and holds "vault"');
+  // the first step sets up the first window (onboarding.tsx): You, or a
+  // host's own screen before it
+  if (!order.includes("you") || !order.includes("vault"))
+    throw new Error('A first run holds "you" and "vault"');
+  if (order[0] !== "you" && !hostIds.includes(order[0]!))
+    throw new Error('A first run starts with "you" or a host\'s own step');
   const unplaced = hostIds.filter((id) => !order.includes(id));
   if (unplaced.length) throw new Error(`First-run steps left out of the order: ${unplaced.join(", ")}`);
   for (const { step, place } of firstRun.blocks ?? [])
     if (!order.includes(step) || (place !== "before" && place !== "after"))
       throw new Error(`A first-run block goes before or after a step in the order: ${step}`);
+  for (const [name, part] of [
+    ["scene", firstRun.Scene],
+    ["arrival", firstRun.Arrival],
+  ] as const)
+    if (part !== undefined && typeof part !== "function")
+      throw new Error(`A first run's ${name} is a component`);
+  if (firstRun.Scene !== undefined && firstRun.plain !== true)
+    throw new Error("A first run's scene goes behind a plain first run");
 }
 
 const registry = createHostRegistry();
@@ -416,9 +459,11 @@ export function hostThemeFamily(host: AppHost | null = appHost()): ThemeFamily |
   return host?.themeFamily ?? null;
 }
 
-/** Every buddy id this build offers: the quokka, then the host's own. */
+/** Every buddy id this build offers: the quokka unless the host withdrew it,
+ * then the host's own. */
 export function buddyIds(host: AppHost | null = appHost()): readonly string[] {
-  return [BUILT_IN_BUDDY, ...(host?.buddy?.extra ?? []).map((entry) => entry.id)];
+  const quokka = host?.buddy?.quokka === false ? [] : [BUILT_IN_BUDDY];
+  return [...quokka, ...(host?.buddy?.extra ?? []).map((entry) => entry.id)];
 }
 
 /** The host's own buddies, in its order. */
@@ -431,9 +476,10 @@ export function hostBuddyDefault(host: AppHost | null = appHost()): string {
   return host?.buddy?.default ?? BUILT_IN_BUDDY;
 }
 
-/** Whether Settings › Appearance offers the buddy picker: only under a host. */
+/** Whether Settings › Appearance offers the buddy picker: only under a host,
+ * and only with a buddy to pick (not "None" alone). */
 export function buddyPickerShown(host: AppHost | null = appHost()): boolean {
-  return host !== null;
+  return host !== null && buddyIds(host).length > 0;
 }
 
 /** The host's own mark, where Rotli shows its quokka mark; null for none. */
@@ -533,4 +579,14 @@ export function setupStepWords(step: SetupStepId, host: AppHost | null = appHost
 /** Whether the You step offers the theme, mode and accent. */
 export function setupThemeChoice(host: AppHost | null = appHost()): boolean {
   return host?.firstRun?.themeChoice !== false;
+}
+
+/** The host's scene behind a plain first run, or null for none. */
+export function setupScene(host: AppHost | null = appHost()): ComponentType<HostSceneProps> | null {
+  return host?.firstRun?.Scene ?? null;
+}
+
+/** The host's arrival after Finish, or null for the thank-you card. */
+export function hostArrival(host: AppHost | null = appHost()): ComponentType<HostArrivalProps> | null {
+  return host?.firstRun?.Arrival ?? null;
 }

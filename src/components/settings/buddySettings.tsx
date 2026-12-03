@@ -3,7 +3,7 @@
 // Rotli keeps its quokka and gains no new switch. The studio shows while the
 // quokka is the buddy. docs/architecture/host-seams.md, "The look".
 
-import { buddyPickerShown, BUILT_IN_BUDDY, hostBuddies, NO_BUDDY } from "../../host/registry";
+import { buddyIds, buddyPickerShown, BUILT_IN_BUDDY, hostBuddies, NO_BUDDY } from "../../host/registry";
 import { useActiveBuddy, useBuddy } from "../../state/buddy";
 import { ChatBuddyStudio } from "./chatBuddyStudio";
 
@@ -21,7 +21,8 @@ function BuddyPicker({ active }: { active: string }) {
   const choose = useBuddy((state) => state.choose);
   const choices = [
     { id: NO_BUDDY, name: "None" },
-    { id: BUILT_IN_BUDDY, name: "Quokka" },
+    // a host may withdraw the quokka (HostBuddies.quokka)
+    ...(buddyIds().includes(BUILT_IN_BUDDY) ? [{ id: BUILT_IN_BUDDY, name: "Quokka" }] : []),
     ...hostBuddies().map(({ id, name }) => ({ id, name })),
   ];
   return (

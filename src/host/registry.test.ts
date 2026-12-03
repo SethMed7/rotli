@@ -15,6 +15,7 @@ import {
   connectionsLead,
   createHostRegistry,
   dockRow,
+  hostArrival,
   hostSetupStep,
   hostThemeFamily,
   hostVersion,
@@ -34,6 +35,7 @@ import {
   registerHost,
   rotliLinks,
   setupOrder,
+  setupScene,
   setupStepBlocks,
   setupStepWords,
   setupThemeChoice,
@@ -281,12 +283,60 @@ test("a host's first run: its order, its steps, blocks and words, and Rotli's ow
   expect(setupThemeChoice(null)).toBe(true);
 });
 
+test("a host's own step may open first run, with a scene behind it and an arrival after", () => {
+  const Body = () => null;
+  const Scene = () => null;
+  const Arrival = () => null;
+  const host: AppHost = {
+    firstRun: {
+      plain: true,
+      order: ["synthetic-look", "you", "vault"],
+      steps: [{ id: "synthetic-look", label: "Look", title: "Pick a look.", Body }],
+      Scene,
+      Arrival,
+    },
+  };
+  expect(() => createHostRegistry().register(host)).not.toThrow();
+  expect(setupOrder(host)).toEqual(["synthetic-look", "you", "vault"]);
+  expect(setupScene(host)).toBe(Scene);
+  expect(hostArrival(host)).toBe(Arrival);
+  // standalone, and a host that gives neither
+  expect(setupScene(null)).toBeNull();
+  expect(hostArrival({ firstRun: { plain: true } })).toBeNull();
+});
+
+test("a host may withdraw the quokka: a saved one then reads as none, and the picker drops it", () => {
+  const Otter = () => null;
+  const without: AppHost = { buddy: { default: "none", quokka: false } };
+  expect(() => createHostRegistry().register(without)).not.toThrow();
+  expect(buddyIds(without)).toEqual([]);
+  // nothing left to pick but None: no picker
+  expect(buddyPickerShown(without)).toBe(false);
+  const withOtter: AppHost = {
+    buddy: { quokka: false, extra: [{ id: "otter", name: "Otter", Character: Otter }] },
+  };
+  expect(buddyIds(withOtter)).toEqual(["otter"]);
+  expect(buddyPickerShown(withOtter)).toBe(true);
+  // the quokka can't be the default of a build that doesn't offer it
+  expect(() => createHostRegistry().register({ buddy: { default: "quokka", quokka: false } })).toThrow(
+    "default buddy",
+  );
+  expect(() => createHostRegistry().register({ buddy: { quokka: "no" as never } })).toThrow("true or false");
+});
+
 test("a first run that can't be followed is refused at registration", () => {
   const Body = () => null;
   const step = (id: string) => ({ id, label: id, title: id, Body });
   const refused = (firstRun: HostFirstRun) => () => createHostRegistry().register({ firstRun });
-  expect(refused({ order: ["vault", "you"] })).toThrow('starts with "you"');
-  expect(refused({ order: ["you", "librarian"] })).toThrow('holds "vault"');
+  expect(refused({ order: ["vault", "you"] })).toThrow('starts with "you" or a host');
+  expect(refused({ order: ["you", "librarian"] })).toThrow('holds "you" and "vault"');
+  expect(refused({ order: ["synthetic-look", "vault"], steps: [step("synthetic-look")] })).toThrow(
+    'holds "you" and "vault"',
+  );
+  // a scene goes behind the plain first run only, and both parts are components
+  expect(refused({ Scene: Body })).toThrow("behind a plain first run");
+  expect(refused({ plain: true, Scene: "<div/>" as never })).toThrow("scene is a component");
+  expect(refused({ Arrival: {} as never })).toThrow("arrival is a component");
   expect(refused({ order: ["you", "vault", "nowhere"] })).toThrow("Unknown first-run steps: nowhere");
   expect(refused({ order: ["you", "vault", "vault"] })).toThrow("named twice");
   expect(refused({ steps: [step("vault")] })).toThrow("none of them a built-in step's");

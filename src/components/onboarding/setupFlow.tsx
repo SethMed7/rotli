@@ -6,7 +6,7 @@
 
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 
-import { plainFirstRun } from "../../host/registry";
+import { plainFirstRun, setupScene } from "../../host/registry";
 import { finishFirstRun } from "../../services/firstRun";
 import { flushSettingsNow } from "../../state/persist";
 import { phaseOfStep, setupStepNow, shownSetupOrder, stepAfter, stepBefore } from "../../state/setupSequence";
@@ -53,29 +53,38 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
     if (skippedWithVault) finishFirstRun(APP_VERSION);
   }, [skippedWithVault]);
 
-  const screen = (node: ReactNode) => (
-    <div className="app-window">
-      <Suspense fallback={null}>{node}</Suspense>
-      {/* a copy started from setup (the Librarian step) shows its progress here */}
-      <VaultImportDialog />
-    </div>
-  );
-
   // Rotli's four steps, or a host's order (host/registry.ts); a saved phase
   // this order doesn't hold starts again at the first step
   const order = shownSetupOrder();
   const step = onboardingActive ? setupStepNow(phase, order) : null;
   const plain = plainFirstRun();
+  // a host's scene behind a plain first run: here, outside the step's own
+  // screen, so it stays mounted from one step to the next
+  const Scene = plain ? setupScene() : null;
+  const sceneStep = step !== null && order.includes(step) ? step : null;
+
+  const screen = (node: ReactNode) => (
+    <div className="app-window">
+      {Scene && sceneStep !== null && (
+        <div className="setup-scene" aria-hidden="true">
+          <Scene step={sceneStep} order={order} />
+        </div>
+      )}
+      <Suspense fallback={null}>{node}</Suspense>
+      {/* a copy started from setup (the Librarian step) shows its progress here */}
+      <VaultImportDialog />
+    </div>
+  );
   /** Onward from a step: the next one, or the end of setup. */
   const forward = (from: string) => {
     const next = stepAfter(from, order);
     if (next === null) finish();
-    else go(phaseOfStep(next));
+    else go(phaseOfStep(next, order));
   };
   /** Back from a step to the one before, keeping what was chosen there. */
   const backFrom = (from: string) => {
     const before = stepBefore(from, order);
-    return before === null ? undefined : () => go(phaseOfStep(before), true);
+    return before === null ? undefined : () => go(phaseOfStep(before, order), true);
   };
   /** Skip from here: a vault is the one thing setup needs (setupFlow above). */
   const skipRest = () => {
@@ -83,13 +92,14 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
     else go("skipped");
   };
 
-  if (step === "you") {
+  // the first step: Rotli's You, or a host's own step before it
+  if (step !== null && step === order[0]) {
     return screen(
       <Onboarding
-        step="you"
+        step={step}
         order={order}
         resumed={resumed}
-        onDone={() => forward("you")}
+        onDone={() => forward(step)}
         onSkip={() => {
           // Skip (the owner, 2026-10-05: "only required thing is a vault";
           // 2026-10-06: Skip goes straight to the app). With a vault already
@@ -129,7 +139,7 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
         finish();
         return flushSettingsNow();
       }
-      useUiStore.getState().setOnboardingPhase(phaseOfStep(next));
+      useUiStore.getState().setOnboardingPhase(phaseOfStep(next, order));
       return flushSettingsNow();
     };
     // a plain first run's folder row picks and stays; its primary moves on
@@ -158,7 +168,9 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
                 setVaultPending(true);
                 // the switch may reload the corpus: resume where setup goes next,
                 // or, for the row, on this step
-                useUiStore.getState().setOnboardingPhase(rows || next === null ? "vault" : phaseOfStep(next));
+                useUiStore
+                  .getState()
+                  .setOnboardingPhase(rows || next === null ? "vault" : phaseOfStep(next, order));
                 return flushSettingsNow();
               },
               onSwitchFailed: () => {

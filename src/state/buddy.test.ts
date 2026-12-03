@@ -104,6 +104,16 @@ describe("on the app settings file", () => {
     }
   });
 
+  test("a host that withdrew the quokka shows none for a saved quokka, and leaves it in the file", () => {
+    const withdrawn: AppHost = { buddy: { default: "none", quokka: false } };
+    hydrateBuddy({ onboarded: true, onboardingVersion: "1.9.6", buddy: "quokka" }, withdrawn);
+    expect(activeBuddy(withdrawn)).toBe("none");
+    expect(onDisk().buddy).toBe("quokka");
+    // and an install that finished first run with nothing saved gets the host's default, not the quokka
+    hydrateBuddy({ onboarded: true, onboardingVersion: "1.9.6" }, withdrawn);
+    expect(activeBuddy(withdrawn)).toBe("none");
+  });
+
   test("a choice round-trips through the file", () => {
     hydrateAppExtras(JSON.stringify({ onboarded: true }));
     useBuddy.getState().choose("otter");

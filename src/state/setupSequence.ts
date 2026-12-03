@@ -9,10 +9,13 @@ import type { OnboardingPhase } from "./onboardingPhase";
 
 const BUILT_IN: readonly string[] = SETUP_STEPS;
 
-/** The phase a step is saved as: "you" is "preferences", a host's step is
+/** The phase a step is saved as. The order's first step is "preferences",
+ * the phase a fresh install, Reset and the end of setup save: where setup
+ * starts. You after a host's own first step is "you", a host's step is
  * "host:<id>", and Rotli's others are their own ids. */
-export function phaseOfStep(step: string): OnboardingPhase {
-  if (step === "you") return "preferences";
+export function phaseOfStep(step: string, order: readonly string[] = BUILT_IN): OnboardingPhase {
+  if (step === order[0]) return "preferences";
+  if (step === "you") return "you";
   return BUILT_IN.includes(step) ? (step as OnboardingPhase) : `host:${step}`;
 }
 
@@ -40,6 +43,7 @@ export const shownSetupOrder = (): readonly string[] => offeredSteps(setupOrder(
  * the first step, never a blank window. */
 export function setupStepNow(phase: OnboardingPhase, order: readonly string[]): string {
   if (phase === "skipped") return "skipped";
+  if (phase === "preferences") return order[0] ?? "you";
   const step = stepOfPhase(phase);
   return step !== null && order.includes(step) ? step : (order[0] ?? "you");
 }
