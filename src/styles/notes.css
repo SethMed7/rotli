@@ -3085,3 +3085,16 @@
 .fdr-name .secure-mark {
   margin-left: 0;
 }
+
+/* a host's sentence-case eyebrows (host/registry.ts `sidebarLabels`): the
+   same labels as written, "System" and "This week" rather than small caps */
+.sidebar[data-labels="sentence"] :is(.fsec, .fsec-view, .sb-home-dashboard-head) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.sidebar[data-labels="sentence"] .fsec {
+  font-size: 12px;
+}
+.sidebar[data-labels="sentence"] .sb-home-dashboard-head {
+  font-size: 11px;
+}

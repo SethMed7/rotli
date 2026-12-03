@@ -1505,6 +1505,29 @@
 .setup-row .setup-button {
   flex-shrink: 0;
 }
+/* its state in words: "No folder yet", then "Connected" in the success
+   color with the folder's path below (~ for the home folder) */
+.setup-row-status {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.setup-row[data-state="connected"] .setup-row-status {
+  color: var(--success);
+}
+.setup-row-dot {
+  font-size: 10px;
+}
+.setup-row-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+}
 /* the thank-you as words alone on the card's flat ground */
 .thanks-banner.thanks-banner--plain {
   aspect-ratio: auto;

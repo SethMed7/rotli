@@ -5,6 +5,7 @@
 
 import { create } from "zustand";
 
+import { offeredThemeFamilies } from "../host/look";
 import { systemPrefersDark } from "./systemScheme";
 import type { ThemeFamily } from "./themeChoices";
 import {
@@ -67,7 +68,13 @@ export function nextThemeNow(current: {
   themeFamily: ThemeFamily;
 }): SolidTheme {
   const { themeCycle, themeCyclePicks } = useAppearanceLook.getState();
-  return nextTheme(current, current.theme === "system" && systemPrefersDark(), themeCycle, themeCyclePicks);
+  return nextTheme(
+    current,
+    current.theme === "system" && systemPrefersDark(),
+    themeCycle,
+    themeCyclePicks,
+    offeredThemeFamilies(),
+  );
 }
 
 /** The editor's image outline follows one root attribute (styles/editor.css). */

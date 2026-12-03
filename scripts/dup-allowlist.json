@@ -358,6 +358,15 @@
       ],
       "signal": "literal",
       "reason": "The test pins the picker's visible choices (None, Quokka, then host buddies) by spelling them out; sharing the literals with the component would make the test check itself."
+    },
+    {
+      "id": "connected-word-and-setup-error",
+      "signal": "literal",
+      "files": [
+        "src/components/chat/chatModelChoices.tsx",
+        "src/components/onboarding/vaultActivation.tsx"
+      ],
+      "reason": "Not a mirror: the chat model list and first run's folder row each say \"Connected\" about a different thing (a provider, a notes folder) and each show errors with the shared setup-error class. The two literals are the shared vocabulary of unrelated screens, not one implementation copied."
     }
   ]
 }

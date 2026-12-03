@@ -3933,3 +3933,30 @@
   opacity: 0.6;
   cursor: progress;
 }
+
+/* a host's Settings nav groups (host/registry.ts `settingsGroups`): a quiet
+   sentence-case label over each group's rows */
+.set-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.set-nav-group + .set-nav-group {
+  margin-top: 12px;
+}
+.set-nav-group-label {
+  padding: 4px 9px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+/* a host's bare pane head (host/registry.ts `paneHeads: "bare"`): the title
+   on the sheet, and no scenery anywhere on the pane */
+.set-main h3.set-bare-title {
+  margin: 0 0 14px;
+  font-size: 22px;
+  color: var(--text);
+}
+.settings[data-heads="bare"] .set-stage {
+  background: var(--surface);
+}

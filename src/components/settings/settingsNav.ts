@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 
+import { otherPanesGroup, settingsGroups } from "../../host/look";
 import { type AppHost, type HostSettingsPane, aboutLabel } from "../../host/registry";
 import type { Platform } from "../../lib/featurePolicy";
 import { QuokkaMark } from "../character";
@@ -145,6 +146,34 @@ export function settingsNav(
     shown.splice(at, 0, entry);
   }
   return reordered(shown, host?.navOrder ?? [], taken);
+}
+
+/** One group of the nav: its label (null for standalone's single list) and
+ * its rows, in order. */
+export interface NavGroup {
+  label: string | null;
+  entries: NavEntry[];
+}
+
+/** The nav in a host's groups (host/registry.ts settingsGroups), each listing
+ * its panes in the order given, then a last group with every pane no group
+ * names, in the nav's order. A pane this build doesn't show is skipped, and a
+ * group left with none is dropped; an id no pane has throws. No groups: one
+ * unlabelled group, the nav as it is. */
+export function groupedNav(nav: readonly NavEntry[], host: AppHost | null): NavGroup[] {
+  const groups = settingsGroups(host);
+  if (!groups) return [{ label: null, entries: [...nav] }];
+  const known = new Set<string>([...BUILTIN_NAV, ...(host?.settingsPanes ?? [])].map((pane) => pane.id));
+  const unknown = groups.flatMap((group) => group.panes).find((id) => !known.has(id));
+  if (unknown !== undefined)
+    throw new Error(`A Settings group names an unknown pane ${JSON.stringify(unknown)}`);
+  const named = new Set(groups.flatMap((group) => group.panes));
+  const result = groups.map((group) => ({
+    label: group.label,
+    entries: group.panes.flatMap((id) => nav.filter((entry) => entry.id === id)),
+  }));
+  result.push({ label: otherPanesGroup(host), entries: nav.filter((entry) => !named.has(entry.id)) });
+  return result.filter((group) => group.entries.length > 0);
 }
 
 /** `shown` with the panes `order` names trading places among the slots they

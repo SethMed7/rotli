@@ -46,6 +46,7 @@ import {
   scanVerdict,
 } from "../ai/models";
 import { verifyLane } from "../ai/verify";
+import { appearanceShows, barePaneHeads, offeredThemeFamilies, singleThemeFamily } from "../host/look";
 import {
   type HostPaneProps,
   aboutLabel,
@@ -168,7 +169,14 @@ import { PinnedSitesSettings } from "./settings/pinnedSitesSettings";
 import { Seg, SegField } from "./settings/seg";
 import { SettingsBanner, SettingsScenery } from "./settings/settingsBanner";
 import type { BannerMotif } from "./settings/settingsBannerArt";
-import { type NavEntry, hiddenPanes, opensPane, settingsNav, watchPanes } from "./settings/settingsNav";
+import {
+  type NavEntry,
+  groupedNav,
+  hiddenPanes,
+  opensPane,
+  settingsNav,
+  watchPanes,
+} from "./settings/settingsNav";
 import { SidebarLookSettings } from "./settings/sidebarLookSettings";
 import { SwitchKnob, Toggle } from "./settings/toggle";
 import { UpdateChannelCard } from "./settings/updateChannelCard";
@@ -184,8 +192,14 @@ import { WelcomeSettings } from "./welcomeSettings";
  * (settings/settingsBanner.tsx). Every built-in pane's heading comes through
  * here; a host that asked for plain heads gets the scenery alone. */
 function PaneHead({ title, char, motif }: { title: string; char: CharacterName; motif: BannerMotif }) {
+  if (barePaneHeads()) return <BareHead title={title} />;
   if (plainPaneHeads()) return <SettingsBanner title={title} />;
   return <SettingsBanner title={title} pose={char} motif={motif} />;
+}
+
+/** A host's bare pane head: the title alone on the sheet, no scenery. */
+function BareHead({ title }: { title: string }) {
+  return <h3 className="set-bare-title">{title}</h3>;
 }
 
 /** Sections derive from the action id prefix ("tabs.new" → Tabs) — no
@@ -959,6 +973,11 @@ function AppearancePane() {
   const setChatWelcomeStyle = useUiStore((s) => s.setChatWelcomeStyle);
   const pickFamily = (family: ThemeFamily) => setThemeFamily(family);
   const pickMode = (mode: ThemeSetting) => setTheme(mode);
+  // a host that offers one family has no family or accent to pick
+  // (host/registry.ts themeFamilies); hidden sections keep their saved values
+  const oneFamily = singleThemeFamily();
+  const offered = offeredThemeFamilies();
+  const families = THEME_FAMILY_PRESENTATIONS.filter(({ family }) => offered.includes(family));
   return (
     <>
       <PaneHead title="Appearance" char="board" motif="appearance" />
@@ -990,39 +1009,47 @@ function AppearancePane() {
         })}
       </div>
 
-      <h4 className="sethead">Theme family</h4>
-      <p className="lead">Each family includes a light and dark workspace, tuned as a pair.</p>
-      <div className="famrow">
-        {THEME_FAMILY_PRESENTATIONS.map(({ family, description, lightLabel, darkLabel }) => {
-          const selected = themeFamily === family;
-          return (
-            <button
-              type="button"
-              key={family}
-              className={selected ? "famcard sel" : "famcard"}
-              aria-pressed={selected}
-              onClick={() => pickFamily(family)}
-            >
-              <WorkspacePreview
-                environments={[previewEnvironment(family, "light"), previewEnvironment(family, "dark")]}
-              />
-              <span className="famlabel">{themeFamilyName(family)}</span>
-              <span className="famcaption">{description || `${lightLabel} and ${darkLabel}`}</span>
-            </button>
-          );
-        })}
-      </div>
-      <ThemeCycleSettings />
+      {!oneFamily && (
+        <>
+          <h4 className="sethead">Theme family</h4>
+          <p className="lead">Each family includes a light and dark workspace, tuned as a pair.</p>
+          <div className="famrow">
+            {families.map(({ family, description, lightLabel, darkLabel }) => {
+              const selected = themeFamily === family;
+              return (
+                <button
+                  type="button"
+                  key={family}
+                  className={selected ? "famcard sel" : "famcard"}
+                  aria-pressed={selected}
+                  onClick={() => pickFamily(family)}
+                >
+                  <WorkspacePreview
+                    environments={[previewEnvironment(family, "light"), previewEnvironment(family, "dark")]}
+                  />
+                  <span className="famlabel">{themeFamilyName(family)}</span>
+                  <span className="famcaption">{description || `${lightLabel} and ${darkLabel}`}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {appearanceShows("themeCycle") && <ThemeCycleSettings />}
 
-      <h4 className="sethead">Primary color</h4>
-      <p className="lead">
-        {`The first option belongs to the environment. Presets and your custom hue follow you across themes while ${productName()} keeps contrast safe.`}
-      </p>
-      <AccentRow />
+      {!oneFamily && (
+        <>
+          <h4 className="sethead">Primary color</h4>
+          <p className="lead">
+            {`The first option belongs to the environment. Presets and your custom hue follow you across themes while ${productName()} keeps contrast safe.`}
+          </p>
+          <AccentRow />
+        </>
+      )}
 
-      <BuddySettings />
+      {appearanceShows("buddy") && <BuddySettings />}
 
-      <NavigatorSettings />
+      {appearanceShows("navigator") && <NavigatorSettings />}
 
       <h4 className="sethead">Sidebar</h4>
       <p className="lead">
@@ -1064,48 +1091,60 @@ function AppearancePane() {
       <FrontsSettings />
       <VisibilitySettings />
 
-      <h4 className="sethead">New chat welcome</h4>
-      <p className="lead">
-        Calm keeps the chat buddy still on a plain page. Lively adds one restrained arrival hop and a quiet
-        time-of-day scene, never an idle animation loop. Either way the buddy picks its own pose.
-      </p>
-      <Seg
-        value={chatWelcomeStyle}
-        options={[
-          ["calm", "Calm"],
-          ["lively", "Lively"],
-        ]}
-        onPick={setChatWelcomeStyle}
-      />
+      {appearanceShows("chatWelcome") && (
+        <>
+          <h4 className="sethead">New chat welcome</h4>
+          <p className="lead">
+            Calm keeps the chat buddy still on a plain page. Lively adds one restrained arrival hop and a
+            quiet time-of-day scene, never an idle animation loop. Either way the buddy picks its own pose.
+          </p>
+          <Seg
+            value={chatWelcomeStyle}
+            options={[
+              ["calm", "Calm"],
+              ["lively", "Lively"],
+            ]}
+            onPick={setChatWelcomeStyle}
+          />
+        </>
+      )}
 
-      <h4 className="sethead">Board background</h4>
-      <p className="lead">
-        A board you haven’t colored yourself takes this background. Match theme follows your theme and changes
-        with it; White keeps boards and their tools light, like paper, in every theme. A color you pick on a
-        board stays; plain white counts as no color.
-      </p>
-      <Seg
-        value={boardBackground}
-        options={[
-          ["theme", "Match theme"],
-          ["white", "White"],
-        ]}
-        onPick={(value) => useUiStore.setState({ boardBackground: value })}
-      />
+      {appearanceShows("boardBackground") && (
+        <>
+          <h4 className="sethead">Board background</h4>
+          <p className="lead">
+            A board you haven’t colored yourself takes this background. Match theme follows your theme and
+            changes with it; White keeps boards and their tools light, like paper, in every theme. A color you
+            pick on a board stays; plain white counts as no color.
+          </p>
+          <Seg
+            value={boardBackground}
+            options={[
+              ["theme", "Match theme"],
+              ["white", "White"],
+            ]}
+            onPick={(value) => useUiStore.setState({ boardBackground: value })}
+          />
+        </>
+      )}
 
       <h4 className="sethead">Images in notes</h4>
       <ImageOutlineSetting />
 
-      <h4 className="sethead">Markdown source</h4>
-      <p className="lead">Choose the syntax colors used in Raw Markdown. This never changes the file.</p>
-      <Seg
-        value={syntaxPalette}
-        options={[
-          ["rotli", themeFamilyName("warm")],
-          ["mono", "Monochrome"],
-        ]}
-        onPick={setSyntaxPalette}
-      />
+      {appearanceShows("markdownSource") && (
+        <>
+          <h4 className="sethead">Markdown source</h4>
+          <p className="lead">Choose the syntax colors used in Raw Markdown. This never changes the file.</p>
+          <Seg
+            value={syntaxPalette}
+            options={[
+              ["rotli", themeFamilyName("warm")],
+              ["mono", "Monochrome"],
+            ]}
+            onPick={setSyntaxPalette}
+          />
+        </>
+      )}
 
       <AppIconSettings />
     </>
@@ -2918,7 +2957,7 @@ function HostPane({ entry, openPane }: { entry: NavEntry } & HostPaneProps) {
   const { Pane, title, label } = entry.host;
   return (
     <>
-      <SettingsBanner title={title ?? label} />
+      {barePaneHeads() ? <BareHead title={title ?? label} /> : <SettingsBanner title={title ?? label} />}
       <Pane openPane={openPane} />
     </>
   );
@@ -2934,7 +2973,10 @@ export function SettingsSurface() {
   // of its panes shows or hides
   const hidden = useSyncExternalStore(watchHostPanes, hiddenNow, hiddenNow);
   const nav = useMemo(() => navFor(hidden), [hidden]);
+  // a host's groups (host/registry.ts settingsGroups); standalone, one list
+  const groups = useMemo(() => groupedNav(nav, appHost()), [nav]);
   const withNotes = notesOn();
+  const bare = barePaneHeads();
   const [selected, setPane] = useState<string>("general");
   // counts the switches nobody made on the nav: a pane's link, or a pane that
   // hid while it was open
@@ -2970,7 +3012,7 @@ export function SettingsSurface() {
   const hostEntry = nav.find((entry) => entry.id === pane && entry.host);
 
   return (
-    <div className="settings">
+    <div className="settings" data-heads={bare ? "bare" : undefined}>
       <h2 className="sr-only">Settings</h2>
       <nav className="set-nav" aria-label="Settings sections" ref={navRef}>
         {/* without notes, Settings is the whole window: nothing to go back to */}
@@ -2989,22 +3031,35 @@ export function SettingsSurface() {
             <span className="set-back-label">Back to notes</span>
           </button>
         )}
-        {nav.map(({ id, label, glyph: G }) => (
-          <button
-            type="button"
-            key={id}
-            className={pane === id ? "frow sel" : "frow"}
-            aria-current={pane === id ? "page" : undefined}
-            onClick={() => setPane(id)}
-          >
-            <G size={14.5} />
-            <span className="fname">{label}</span>
-          </button>
-        ))}
+        {groups.map(({ label: group, entries }) => {
+          const rows = entries.map(({ id, label, glyph: G }) => (
+            <button
+              type="button"
+              key={id}
+              className={pane === id ? "frow sel" : "frow"}
+              aria-current={pane === id ? "page" : undefined}
+              onClick={() => setPane(id)}
+            >
+              <G size={14.5} />
+              <span className="fname">{label}</span>
+            </button>
+          ));
+          // one navigation landmark; each group a labelled group inside it
+          return group === null ? (
+            rows
+          ) : (
+            <div className="set-nav-group" role="group" aria-label={group} key={group}>
+              <span className="set-nav-group-label" aria-hidden="true">
+                {group}
+              </span>
+              {rows}
+            </div>
+          );
+        })}
         {PLATFORM === "desktop" && <SettingsNavUpdates />}
       </nav>
       <div className="set-stage">
-        <SettingsScenery />
+        {!bare && <SettingsScenery />}
         <div className="set-main">
           <div className="set-body">
             {pane === "general" && <GeneralPane />}

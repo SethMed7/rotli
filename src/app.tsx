@@ -19,6 +19,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { CaptureCard } from "./components/captureCard";
 import { ContextMenu } from "./components/contextMenu";
 import { FileNotice } from "./components/fileNotice";
+import { HostBackdrop } from "./components/hostBackdrop";
 import { useSetupFront } from "./components/onboarding/setupFlow";
 import { GuidedTour } from "./components/tour/guidedTour";
 import { SettingsHint } from "./components/tour/settingsHint";
@@ -41,6 +42,7 @@ import { PinPanel } from "./components/pinnedSites/pinPanel";
 import { WebVaultOverlays } from "./components/onboarding/webVaultOverlays";
 import { WebChatSetupDialog } from "./components/webChatSetupDialog";
 import { appHost, notesOn, productName, rotliSetsDockIcon } from "./host/registry";
+import { hostBackdrop } from "./host/look";
 import { registerDefaultActions } from "./keys/actions";
 import { replayHistoryKey } from "./keys/editHistoryActions";
 import { type Surface, applyRebind, attachDispatcher, dispatch } from "./keys/registry";
@@ -405,7 +407,9 @@ function MainShell() {
   if (setupScreen) return setupScreen;
 
   return (
-    <div className="app-window">
+    <div className="app-window" data-host-backdrop={hostBackdrop() ? "on" : undefined}>
+      {/* a host's backdrop behind the chrome (host/registry.ts Backdrop) */}
+      <HostBackdrop />
       {/* the app's opening, once per launch (onboarding/appOpening.tsx) */}
       <AppOpening />
       <PinPanel />

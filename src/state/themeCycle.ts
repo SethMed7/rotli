@@ -36,18 +36,27 @@ export function parseThemeCyclePicks(value: unknown): string[] {
 
 /** The environment a click lands on. A `system` setting resolves to the mode
  * the Mac shows now before stepping. Fewer than two valid picks is not a
- * cycle, so `picks` then behaves like `family`. */
+ * cycle, so `picks` then behaves like `family`. `families` are the ones this
+ * build offers (host/registry.ts): `all` and `picks` walk only theirs, and a
+ * single family always flips light and dark. */
 export function nextTheme(
   current: { theme: "light" | "dark" | "system"; themeFamily: ThemeFamily },
   systemDark: boolean,
   cycle: ThemeCycle,
   picks: readonly string[],
+  families?: readonly ThemeFamily[],
 ): SolidTheme {
   const mode: Mode = current.theme === "system" ? (systemDark ? "dark" : "light") : current.theme;
+  const offered = (t: SolidTheme) => !families || families.includes(t.family);
+  const walk = families && families.length < 2 ? "family" : cycle;
   const here = SOLID_THEMES.findIndex((t) => t.family === current.themeFamily && t.mode === mode);
-  const valid = parseThemeCyclePicks(picks);
-  if (cycle === "all") return toSolid(SOLID_THEMES[(here + 1) % SOLID_THEMES.length]);
-  if (cycle === "picks" && valid.length >= 2) {
+  const valid = parseThemeCyclePicks(picks).filter((id) => offered(SOLID_THEMES[CATALOG_IDS.indexOf(id)]!));
+  if (walk === "all") {
+    const ring = SOLID_THEMES.map((t, index) => ({ t, index })).filter(({ t }) => offered(t));
+    const next = ring.find(({ index }) => index > here) ?? ring[0];
+    return toSolid(next?.t);
+  }
+  if (walk === "picks" && valid.length >= 2) {
     // the first pick after the current environment in catalog order, wrapping
     const order = valid.map((id) => CATALOG_IDS.indexOf(id));
     const after = order.find((index) => index > here) ?? order[0];

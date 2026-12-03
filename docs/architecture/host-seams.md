@@ -1133,7 +1133,24 @@ on its first read, so a late registration throws. A host can give:
   pose and motif. `"plain"` gives every built-in pane the same heading as a host
   pane. Every built-in head renders through `PaneHead`
   (`settingsSurface.tsx`). It changes headings only: Appearance's Chat buddy
-  studio is part of that pane's body and still draws the quokka.
+  studio is part of that pane's body and still draws the quokka. `"bare"` is
+  a plain headline on the sheet (`h3.set-bare-title`) on every pane, Rotli's
+  and the host's, with no scenery anywhere on the pane: no banner art, no
+  sky ornament or clouds in the margins, no horizon band along the bottom,
+  and no sky wash behind the rows (`.settings[data-heads="bare"]`). Any other
+  value throws at registration.
+- **`settingsGroups`**: `{ label, panes }[]`, Settings' nav in groups, each
+  under its label (sentence case, as written), in the order given, its panes
+  in their order. Every pane no group names follows in a last group,
+  "Advanced" unless `words.otherPanesGroup` names it; a group left with no
+  pane this build shows is dropped, so with every pane named there is no last
+  group. The nav stays one navigation landmark; each group is a
+  `role="group"` labelled by its name, and its visible label is hidden from
+  assistive tech so it isn't read twice. The rows are the same buttons, in
+  the groups' order, so keyboard order is reading order. A group needs a
+  label, labels are unique, and a pane sits in one group, or registration
+  throws; an id no pane has throws when Settings draws the nav, as
+  `navOrder`'s does. Absent: one ungrouped list, as standalone.
 - **`notes: false`**: Settings without notes. The window is just Settings. It
   has no "Back to notes", none of Rotli's first-run or vault screens, and no
   notes panes (Keybindings, Browser, Librarian, Security, AI Models, Chat,
@@ -1174,6 +1191,8 @@ on its first read, so a late registration throws. A host can give:
   and at launch with the row retired. The lead around the switches names
   `productName`. The note under them is about Rotli's system-wide chords, so a
   build without them doesn't draw it (see "Shortcut lines").
+- **`words.otherPanesGroup`**: the label of `settingsGroups`' last group;
+  "Advanced" when absent. An empty label throws at registration.
 - **`words.aboutBody`**: what the About pane says. A string is one paragraph in
   place of Rotli's own: the lead, the website link, and the feedback link and
   its note. `null` or an empty string drops them. Either way the heading, the
@@ -1196,6 +1215,9 @@ on its first read, so a late registration throws. A host can give:
   (see "The look").
 - **`appIcons`**: Settings › Appearance › App icon's choices, and the host
   owning the Dock icon (see "The Dock icon").
+- **`themeFamilies`**, **`appearance`**, **`Backdrop`** and
+  **`sidebarLabels`**: the families offered, Appearance's hidden sections,
+  a picture behind the chrome and the sidebar's eyebrows (see "The look").
 
 ## What's new
 
@@ -1312,6 +1334,10 @@ check's unit test keeps each of those rows as a fixture.
 
 ## The look
 
+The look's seams are typed and checked in `src/host/hostLook.ts` (part of
+`AppHost`) and read through `src/host/look.ts`; each is optional, and absent
+is standalone Rotli exactly.
+
 - **`themeFamily`**: the theme family a fresh install, first run, Skip setup
   and Settings › Reset start on, any of Rotli's family ids (`ocean`,
   `grove`…); an unknown id throws at registration. A saved choice still wins.
@@ -1376,6 +1402,45 @@ check's unit test keeps each of those rows as a fixture.
 - **`productMark`**: the host's own mark, a component like a Settings glyph
   that takes a `size`, drawn in `.host-product-mark` where the quokka mark
   was, tinted by `--text`. `aboutGlyph` is still the About row's.
+- **`themeFamilies`**: the theme families this build offers, by Rotli's ids;
+  absent, every one. Registration throws on an empty list, an unknown or
+  repeated id, and a `themeFamily` outside the list; with no `themeFamily`
+  the first offered family is the starting one. Appearance's family grid and
+  first run's Theme choice list only these, in Rotli's order. The titlebar
+  sun walks only these: All steps through their environments, My picks drops
+  a pick outside them (`nextTheme` in `src/state/themeCycle.ts`). A saved
+  family outside the list reads as the host's starting family
+  (`offeredThemeFamily`, in `parseSettings`); the file keeps what it had
+  until the next save. **With one family** Appearance hides the Theme family
+  grid, the Primary color row and the Theme button's cycle, first run hides
+  the Theme choice and the accent, and the sun flips that family's light and
+  dark whatever cycle was saved. A saved accent still applies.
+- **`appearance: { hide }`**: Settings › Appearance sections this build
+  doesn't draw: `chatWelcome` (New chat welcome, Calm or Lively),
+  `boardBackground`, `markdownSource`, `buddy` (the picker and the quokka's
+  studio), `navigator` (Conversation navigator) and `themeCycle` (the Theme
+  button). Hidden means not rendered: the saved value isn't reset and keeps
+  applying, so a host that hides a section picks its value some other way or
+  lives with Rotli's default. An unknown section throws at registration
+  (`appearanceShows` in `src/host/look.ts`).
+- **`Backdrop`**: a component Rotli draws once, fixed to the full window,
+  behind the app's chrome (`components/hostBackdrop.tsx`,
+  `.app-window[data-host-backdrop]` in `styles/app.css`). It gets
+  `{ theme: "light" | "dark", reducedMotion }`: the mode the window shows now
+  and whether the Mac asks for reduced motion (draw it still). Over it the
+  titlebar is clear, and the sidebar and Settings' nav keep a tint,
+  `--host-sidebar-tint`, which the host's stylesheet may set (a translucent
+  `--ground` by default). The content (the note panes, chat, boards, the list
+  views, Settings' body) stays a solid `--surface` sheet with a 10px top-left
+  radius and one hairline edge on its top and left, so text never sits on
+  the picture. It is decoration only (`aria-hidden`). Under Reduce
+  transparency (`prefers-reduced-transparency: reduce`) it isn't shown, and
+  the chrome is the solid `--ground` again. It draws in the main window
+  only; first run and the side windows keep their own grounds.
+- **`sidebarLabels`**: `"caps"`, the default, keeps the sidebar's small-caps
+  eyebrows; `"sentence"` shows them as written, "System", "Main", "This
+  week", "7 days", "Model usage" (`.sidebar[data-labels="sentence"]` in
+  `styles/notes.css`). Any other value throws at registration.
 - **Not covered:** the tray icon (a host replaces it with `without_tray()` and
   its own), the Dock and app icons (the host's bundle), and the web build's
   favicon and brand mark, which no host ships.
@@ -1537,7 +1602,13 @@ Rotli gives the slots and the order; what goes in them is the host's. With no
   chosen. Only a folder picked in this setup counts: a vault the build
   already has, a host's scratch vault included, does not (the owner,
   2026-11-28), so Finish waits for a pick as in the approved mock. The pick is
-  kept through Back and on again; a relaunch mid-setup asks again.
+  kept through Back and on again; a relaunch mid-setup asks again. The row
+  says where it stands in words, not color alone: "○ No folder yet" with the
+  step's primary disabled, then "● Connected" in the success color with the
+  folder's full path below, the home folder written `~` (`lib/homePath.ts`),
+  and "Choose another…" as the secondary button. `VaultActivation`'s
+  `onPicked` now gets the folder's name and its path; a caller that reads the
+  name alone is unchanged.
   Every rule that restyles one of Rotli's own screens is scoped under
   `[data-look="plain"]`; the few new classes (`.setup-host-blocks`,
   `.setup-row`, `.thanks-banner--plain`) mark nodes only a host's first run

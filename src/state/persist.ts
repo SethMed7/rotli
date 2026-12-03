@@ -31,6 +31,7 @@ import {
   normalizeQuokkaCustomHue,
   quokkaHueFromLegacyColor,
 } from "../brand/quokka";
+import { offeredThemeFamily } from "../host/look";
 import { hostThemeFamily } from "../host/registry";
 import { useBindingsStore } from "../keys/bindings";
 import { toAccelerator } from "../keys/chords";
@@ -134,7 +135,6 @@ import {
   RESERVED_DESTS,
   SEC_SYSTEM,
   TAB_LAYOUTS,
-  THEME_FAMILIES,
   TIME_FORMATS,
   type TimeFormat,
   type TabLayout,
@@ -483,7 +483,7 @@ export function parseSettings(raw: string): PersistedSettings {
   return {
     v: SETTINGS_VERSION,
     theme: asEnum(data.theme, THEME_SETTINGS, "light"),
-    themeFamily: asEnum(data.themeFamily, THEME_FAMILIES, defaultAppearance().themeFamily),
+    themeFamily: offeredThemeFamily(data.themeFamily),
     syntaxPalette: asEnum(data.syntaxPalette, SYNTAX_PALETTES, "rotli"),
     boardBackground: asEnum(data.boardBackground, BOARD_BACKGROUND_MODES, "theme"),
     accentColor: asEnum(data.accentColor, ACCENT_COLORS, "default"),
