@@ -4,7 +4,7 @@
 //! name, capability files, front end), extra plugins whose commands are its
 //! own, its own words (`HostWords`: its refusals, its welcome note, the name
 //! in its menus), and the shell's parts it replaces (`without_tray`,
-//! `on_opened_urls`, `start_hidden`; `host.rs`).
+//! `on_opened_urls`, `start_hidden`, `owns_dock_icon`; `host.rs`).
 //! The bundle ID is fixed at build time (`build.rs`, `app_identity.rs`); the
 //! app exits at launch if the context names another.
 //! (docs/architecture/host-seams.md)
@@ -75,6 +75,16 @@ impl AppHost {
     #[must_use]
     pub fn start_hidden(mut self, hidden: impl Fn() -> bool + Send + Sync + 'static) -> Self {
         self.shell = self.shell.start_hidden(Box::new(hidden));
+        self
+    }
+
+    /// The host sets the Dock icon itself, so Rotli never does: no debug
+    /// build's icon at launch, and `set_app_icon` does nothing. The front end
+    /// says the same with `registerHost({ appIcons })`, which also gives
+    /// Settings › Appearance the host's own choices.
+    #[must_use]
+    pub fn owns_dock_icon(mut self) -> Self {
+        self.shell = self.shell.owns_dock_icon();
         self
     }
 }

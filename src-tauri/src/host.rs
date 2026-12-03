@@ -6,7 +6,7 @@
 //! page"). Standalone Rotli builds its tray here and sends no URL through this
 //! module: its deep-link plugin takes them.
 
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use tauri::utils::config::WindowConfig;
@@ -44,17 +44,18 @@ pub fn open_settings(app: &AppHandle, pane_id: &str) {
 }
 
 /// The shell's parts a host can change at launch (`AppHost::without_tray`,
-/// `AppHost::on_opened_urls`, `AppHost::start_hidden`). The default is
-/// standalone Rotli's.
+/// `AppHost::on_opened_urls`, `AppHost::start_hidden`,
+/// `AppHost::owns_dock_icon`). The default is standalone Rotli's.
 pub(crate) struct ShellOptions {
     pub(crate) tray: bool,
     pub(crate) on_opened_urls: Option<OpenedUrls>,
     pub(crate) start_hidden: Option<StartHidden>,
+    pub(crate) dock_icon: bool,
 }
 
 impl Default for ShellOptions {
     fn default() -> Self {
-        Self { tray: true, on_opened_urls: None, start_hidden: None }
+        Self { tray: true, on_opened_urls: None, start_hidden: None, dock_icon: true }
     }
 }
 
@@ -73,6 +74,19 @@ impl ShellOptions {
         self.start_hidden = Some(hidden);
         self
     }
+
+    pub(crate) fn owns_dock_icon(mut self) -> Self {
+        self.dock_icon = false;
+        self
+    }
+}
+
+/// Whether Rotli sets the Dock icon: its debug build's icon at launch and
+/// `set_app_icon`. False once a host that owns the Dock icon launched.
+static ROTLI_DOCK_ICON: AtomicBool = AtomicBool::new(true);
+
+pub(crate) fn rotli_sets_dock_icon() -> bool {
+    ROTLI_DOCK_ICON.load(Ordering::Acquire)
 }
 
 /// Whether this launch starts with no window. A host that passes
@@ -123,10 +137,12 @@ impl QuietStart {
 static QUIET: QuietStart = QuietStart::new();
 
 /// The launch's shell options, applied before the builder makes any window:
-/// the opened-URL hook is set and the quiet start armed. Gives whether to
+/// who sets the Dock icon is fixed, the opened-URL hook is set and the quiet
+/// start armed. Gives whether to
 /// build the tray. Standalone passes the defaults, which leave `windows`
 /// untouched.
 pub(crate) fn apply_at_launch(shell: ShellOptions, windows: &mut [WindowConfig]) -> bool {
+    ROTLI_DOCK_ICON.store(shell.dock_icon, Ordering::Release);
     set_opened_urls(shell.on_opened_urls);
     QUIET.arm(shell.start_hidden, windows);
     shell.tray
@@ -455,6 +471,9 @@ mod tests {
         let both = ShellOptions::default().on_opened_urls(Box::new(|_, _| {})).without_tray();
         assert!(!both.tray);
         assert!(both.on_opened_urls.is_some());
+        assert!(standalone.dock_icon && no_tray.dock_icon && hooked.dock_icon && both.dock_icon);
+        let icon = ShellOptions::default().owns_dock_icon();
+        assert!(!icon.dock_icon && icon.tray && icon.on_opened_urls.is_none() && icon.start_hidden.is_none());
     }
 
     #[test]

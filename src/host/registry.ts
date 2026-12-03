@@ -2,7 +2,8 @@
 // exactly as it always has. A host build registers once, from a module its
 // own entry imports before Rotli's `src/main.tsx`, and adds Settings panes
 // and blocks, orders the nav, says whether notes are part of the app and
-// whether Rotli's pane heads keep their quokka, offers its own buddies, and
+// whether Rotli's pane heads keep their quokka, offers its own buddies and
+// its own App icon choices (owning the Dock icon), and
 // supplies its own name and wording where Rotli's would read wrong. The
 // registry locks on its first read, so what the app rendered with never
 // changes under it.
@@ -181,6 +182,31 @@ export interface HostBuddies {
   extra?: readonly HostBuddy[];
 }
 
+/** One Dock icon a host offers in Settings › Appearance › App icon. */
+export interface HostAppIconChoice {
+  /** Unique among the host's choices. */
+  id: string;
+  /** The name under the tile. */
+  label: string;
+  /** The tile's picture: an image URL the page can load. */
+  src: string;
+}
+
+/** A host's own App icon row. Given, the host owns the Dock icon: Notes draws
+ * these choices in place of its own and never sets or clears the Dock icon,
+ * at launch or on a pick. */
+export interface HostAppIcons {
+  choices: readonly HostAppIconChoice[];
+  /** The id chosen right now. Read while rendering, so cheap, changing
+   * nothing and never throwing. */
+  selected: () => string;
+  /** For a choice that changes while Settings is open: call `onChange` when
+   * `selected` may answer differently, and return the unsubscribe. */
+  subscribe?: (onChange: () => void) => () => void;
+  /** Someone picked `id`: the host saves it and shows it. */
+  pick: (id: string) => void;
+}
+
 export interface AppHost extends HostContent {
   /** Whether notes are part of this app. False: the window is Settings, with
    * no notes panes and no way back to notes. Default true. */
@@ -207,6 +233,9 @@ export interface AppHost extends HostContent {
    * nothing. */
   productMark?: HostGlyph;
   firstRun?: HostFirstRun;
+  /** Settings › Appearance › App icon's choices, and the host owning the Dock
+   * icon. Absent: Rotli's own row, and Rotli sets the Dock icon. */
+  appIcons?: HostAppIcons;
 }
 
 export const DEFAULT_UPDATES_WORDS = "Updates arrive with this app";
@@ -248,6 +277,7 @@ export function createHostRegistry(): HostRegistry {
       if (next.productMark !== undefined && typeof next.productMark !== "function")
         throw new Error("A host's product mark is a component that takes a size");
       validateBuddies(next.buddy);
+      validateAppIcons(next.appIcons);
       // copied before it is checked, so the checked card is the kept one
       const kept =
         next.thanksCard === undefined ? next : { ...next, thanksCard: frozenThanksCard(next.thanksCard) };
@@ -256,6 +286,14 @@ export function createHostRegistry(): HostRegistry {
         ...kept,
         settingsPanes: Object.freeze([...(next.settingsPanes ?? [])]),
         paneBlocks: Object.freeze([...blocks]),
+        ...(next.appIcons === undefined
+          ? {}
+          : {
+              appIcons: Object.freeze({
+                ...next.appIcons,
+                choices: Object.freeze([...next.appIcons.choices]),
+              }),
+            }),
         ...(next.buddy === undefined
           ? {}
           : { buddy: Object.freeze({ ...next.buddy, extra: Object.freeze([...(next.buddy.extra ?? [])]) }) }),
@@ -289,6 +327,22 @@ function validateBuddies(buddy: HostBuddies | undefined): void {
     !buddyIds({ buddy }).includes(buddy.default)
   )
     throw new Error(`A host's default buddy is "${NO_BUDDY}" or a buddy it offers: ${String(buddy.default)}`);
+}
+
+/** Throws when a host's App icon row can't be drawn or followed. */
+function validateAppIcons(icons: HostAppIcons | undefined): void {
+  if (icons === undefined) return;
+  const choices = icons.choices ?? [];
+  if (!choices.length) throw new Error("A host's App icon row needs at least one choice");
+  for (const { id, label, src } of choices)
+    if (![id, label, src].every((value) => typeof value === "string" && value.trim()))
+      throw new Error("A host's App icon choice needs an id, a label and a picture");
+  if (new Set(choices.map((choice) => choice.id)).size !== choices.length)
+    throw new Error("A host's App icon choices need unique ids");
+  if (typeof icons.selected !== "function" || typeof icons.pick !== "function")
+    throw new Error("A host's App icon row needs selected() and pick(id)");
+  if (icons.subscribe !== undefined && typeof icons.subscribe !== "function")
+    throw new Error("A host's App icon subscribe is a function");
 }
 
 /** Throws when a host's first run can't be followed. */
@@ -385,6 +439,17 @@ export function buddyPickerShown(host: AppHost | null = appHost()): boolean {
 /** The host's own mark, where Rotli shows its quokka mark; null for none. */
 export function productMark(host: AppHost | null = appHost()): HostGlyph | null {
   return host?.productMark ?? null;
+}
+
+/** The host's App icon row, or null for Rotli's own. */
+export function hostAppIcons(host: AppHost | null = appHost()): HostAppIcons | null {
+  return host?.appIcons ?? null;
+}
+
+/** Whether Rotli sets the Dock icon, at launch and on a pick: not where a host
+ * owns it. */
+export function rotliSetsDockIcon(host: AppHost | null = appHost()): boolean {
+  return host?.appIcons === undefined;
 }
 
 /** Whether links to Rotli's own project show: its repository, its site, its

@@ -73,6 +73,31 @@ const FEEDBACK = {
   web: "https://example.com/host/feedback",
 } as const;
 
+/** `?appicons`: the host's own App icon row (host-seams.md, "The Dock
+ * icon"). Plain tiles as data URIs; the pick is kept in memory and told back
+ * through `subscribe`, as a host's own store would. */
+const tile = (fill: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" rx="2" fill="${fill}"/></svg>`)}`;
+let iconChoice = "light";
+const iconListeners = new Set<() => void>();
+const APP_ICONS = {
+  choices: [
+    { id: "light", label: "Light tile", src: tile("#eeeeee") },
+    { id: "dark", label: "Dark tile", src: tile("#222222") },
+  ],
+  selected: () => iconChoice,
+  subscribe: (onChange: () => void) => {
+    iconListeners.add(onChange);
+    return () => iconListeners.delete(onChange);
+  },
+  pick: (id: string) => {
+    iconChoice = id;
+    (window as unknown as { __hostIconPicks: string[] }).__hostIconPicks.push(id);
+    iconListeners.forEach((listener) => listener());
+  },
+};
+(window as unknown as { __hostIconPicks: string[] }).__hostIconPicks = [];
+
 const params = new URLSearchParams(location.search);
 const thanks = params.get("thanks");
 const feedback = FEEDBACK[params.get("feedback") as keyof typeof FEEDBACK];
@@ -97,6 +122,7 @@ registerHost({
   aboutGlyph: ExampleMark,
   // `?plain` or `?gated` adds the host's own first run (host-first-run.fixture.ts)
   ...(params.has("plain") || params.has("gated") ? { firstRun: syntheticFirstRun(params) } : {}),
+  ...(params.has("appicons") ? { appIcons: APP_ICONS } : {}),
 });
 
 const APP_ENTRY = "/src/main.tsx";

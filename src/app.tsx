@@ -40,7 +40,7 @@ import { AppOpening } from "./components/onboarding/appOpening";
 import { PinPanel } from "./components/pinnedSites/pinPanel";
 import { WebVaultOverlays } from "./components/onboarding/webVaultOverlays";
 import { WebChatSetupDialog } from "./components/webChatSetupDialog";
-import { appHost, notesOn, productName } from "./host/registry";
+import { appHost, notesOn, productName, rotliSetsDockIcon } from "./host/registry";
 import { registerDefaultActions } from "./keys/actions";
 import { replayHistoryKey } from "./keys/editHistoryActions";
 import { type Surface, applyRebind, attachDispatcher, dispatch } from "./keys/registry";
@@ -499,9 +499,11 @@ export default function App() {
 
   // apply the persisted Dock/app icon on startup (macOS; no-op elsewhere) —
   // main only: the quick/capture webviews would each repeat the same
-  // main-thread NSApp icon call at boot for nothing
+  // main-thread NSApp icon call at boot for nothing. A host that owns the Dock
+  // icon (`appIcons`) applies its own, so Notes leaves it alone.
   useEffect(() => {
-    if (isTauri() && surface === "main") void setAppIcon(useUiStore.getState().appIcon);
+    if (isTauri() && surface === "main" && rotliSetsDockIcon())
+      void setAppIcon(useUiStore.getState().appIcon);
   }, [surface]);
 
   if (surface === "capture") return <CaptureCard />;

@@ -423,6 +423,8 @@ passes:
 - **`start_hidden(…)`**: whether this launch keeps its window hidden, asked
   as the app finishes launching (see "A quiet start"). The predicate can read
   `host::launched_as_login_item` and `host::pending_opened_urls`.
+- **`owns_dock_icon()`**: the host sets the Dock icon, so Rotli never does
+  (see "The Dock icon").
 
 Three calls reach the running shell from a host's own code: `host::show_main`
 and `host::quit` (see "The menu-bar item"), and `host::open_settings` (see
@@ -1192,6 +1194,8 @@ on its first read, so a late registration throws. A host can give:
 - **`whatsNew`**: the host's own What's new (see "What's new").
 - **`themeFamilyNames`**: the name each theme family shows, by Rotli's id
   (see "The look").
+- **`appIcons`**: Settings › Appearance › App icon's choices, and the host
+  owning the Dock icon (see "The Dock icon").
 
 ## What's new
 
@@ -1368,6 +1372,38 @@ check's unit test keeps each of those rows as a fixture.
 - **Not covered:** the tray icon (a host replaces it with `without_tray()` and
   its own), the Dock and app icons (the host's bundle), and the web build's
   favicon and brand mark, which no host ships.
+
+## The Dock icon
+
+Standalone Rotli owns the Dock icon: Settings › Appearance › App icon offers
+its six tiles, saves the pick in its settings (`appIcon`), and `set_app_icon`
+shows it through `NSApplication.applicationIconImage`. The page sets the
+saved one again at launch (`app.tsx`), and a debug build paints its blue
+development icon at setup (`apply_dev_dock_icon`). A host that ships its own
+icons owns the Dock icon instead, in two halves that go together:
+
+- **Front end: `appIcons: { choices, selected, subscribe?, pick }`.**
+  `choices` are `{ id, label, src }`, `src` any image URL the page can load;
+  at least one, ids unique, or registration throws. Appearance draws them in
+  Rotli's row (the same `.appicon` tiles, one `aria-pressed` button each) in
+  place of Rotli's six, marks the one `selected()` answers, and calls
+  `pick(id)` on a click; the host saves the choice and shows it.
+  `selected` is read while rendering, so it must be cheap and must not
+  throw; give `subscribe(onChange)` (a zustand store's `subscribe` is one)
+  when the choice can change while Settings is open. With `appIcons`, the
+  page never calls `set_app_icon`, at launch or on a pick
+  (`rotliSetsDockIcon()`), and Rotli's own `appIcon` setting is left as it
+  was. The web build keeps "In the Mac app." either way.
+- **Rust: `AppHost::owns_dock_icon()`.** `set_app_icon` does nothing and the
+  debug build's launch icon is skipped (`host::rotli_sets_dock_icon`), so
+  nothing of Rotli's clears or replaces the host's icon. The host applies its
+  saved choice itself, from its own plugin's setup if a launch can start
+  with no window.
+
+Without a host nothing changes: the same six tiles, the same saved setting,
+the same calls. `src/host/appIcons.test.tsx` covers both paths and the
+registration refusals, `host::tests` the Rust guard, and
+`e2e/host-identity.spec.ts` a host's row picked in a browser.
 
 ## The thank-you card
 
