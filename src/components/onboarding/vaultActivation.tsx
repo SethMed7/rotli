@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { plainFirstRun, productName, setupStepWords } from "../../host/registry";
+import { homePath } from "../../lib/homePath";
 import {
   corpusInspectFolder,
   corpusStatus,
@@ -132,11 +133,21 @@ export function useVaultChoice({
   return { choose, busy, setBusy, error, chooseLabel: busy ? "Working…" : "Choose a folder" };
 }
 
+/** A plain first run's folder row: where it stands, in words (never color
+ * alone), and its button before and after a pick. */
+export const FOLDER_ROW_WORDS = {
+  waiting: "No folder yet",
+  connected: "Connected",
+  choose: "Choose folder…",
+  another: "Choose another…",
+} as const;
+
 export function VaultActivation({
   onboarding = false,
   allowCurrent = false,
   onDone,
   picked = null,
+  pickedPath = null,
   onPicked,
   onBack,
   onSkip,
@@ -150,9 +161,13 @@ export function VaultActivation({
    * pick counts: a vault the build already has (a host's scratch vault) does
    * not (the owner, 2026-11-28). */
   picked?: string | null;
+  /** That folder's full path, for the row's connected state; the name alone
+   * shows when absent. */
+  pickedPath?: string | null;
   /** A plain first run's folder row (host/registry.ts, HostFirstRun): a pick
-   * stays on this step and calls this; the primary then calls onDone. */
-  onPicked?: (name: string) => void | Promise<void>;
+   * stays on this step and calls this with the folder's name and full path;
+   * the primary then calls onDone. */
+  onPicked?: (name: string, path: string) => void | Promise<void>;
   onBack?: () => void;
   /** A plain first run's "Skip the rest" (setupFlow.tsx). */
   onSkip?: () => void;
@@ -173,7 +188,7 @@ export function VaultActivation({
     librarian: () => (onboarding ? useUiStore.getState().brainEnabled : librarian === "on"),
     onDone: rows
       ? async (path) => {
-          await onPicked?.(path.split("/").filter(Boolean).pop() ?? path);
+          await onPicked?.(path.split("/").filter(Boolean).pop() ?? path, path);
         }
       : onDone,
     onBeforeSwitch,
@@ -239,14 +254,26 @@ export function VaultActivation({
             </p>
             <StepBlocks blocks={blocks.before} />
             {rows && (
-              <div className="setup-row">
+              <div className="setup-row" data-state={folder ? "connected" : "waiting"}>
                 <span className="setup-row-copy">
                   <strong>Notes folder</strong>
-                  <span>
-                    {folder
-                      ? `Your notes live in “${folder}”. Choose another to change it.`
-                      : "An empty folder starts a new vault. A folder that already holds Markdown files opens as it is."}
+                  {/* the state in words, never color alone */}
+                  <span className="setup-row-status" role="status">
+                    <span className="setup-row-dot" aria-hidden="true">
+                      {folder ? "●" : "○"}
+                    </span>{" "}
+                    {folder ? FOLDER_ROW_WORDS.connected : FOLDER_ROW_WORDS.waiting}
                   </span>
+                  {folder ? (
+                    <span className="setup-row-path" title={pickedPath ?? folder}>
+                      {pickedPath ? homePath(pickedPath) : folder}
+                    </span>
+                  ) : (
+                    <span>
+                      An empty folder starts a new vault. A folder that already holds Markdown files opens as
+                      it is.
+                    </span>
+                  )}
                 </span>
                 <button
                   type="button"
@@ -254,7 +281,7 @@ export function VaultActivation({
                   disabled={busy}
                   onClick={() => void choose()}
                 >
-                  {busy ? "Working…" : folder ? "Choose another…" : "Choose folder…"}
+                  {busy ? "Working…" : folder ? FOLDER_ROW_WORDS.another : FOLDER_ROW_WORDS.choose}
                 </button>
               </div>
             )}

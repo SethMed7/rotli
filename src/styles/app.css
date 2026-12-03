@@ -1039,3 +1039,53 @@ body[data-surface="capture"] {
   margin: 24px;
   color: var(--text-muted);
 }
+
+/* — a host's backdrop (host/registry.ts `Backdrop`, components/hostBackdrop.tsx):
+   one picture fixed behind the whole window. The titlebar goes clear over it,
+   the sidebar and Settings' nav keep a tint the host may set
+   (`--host-sidebar-tint`), and the content stays a solid sheet with a rounded
+   top corner and one hairline edge, so text never sits on the picture. — */
+.app-window[data-host-backdrop] {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+.host-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-host-backdrop] .titlebar {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+[data-host-backdrop] .app-content,
+[data-host-backdrop] .threepane {
+  background: transparent;
+}
+[data-host-backdrop] .sidebar,
+[data-host-backdrop] .set-nav {
+  background: var(--host-sidebar-tint, color-mix(in srgb, var(--ground) 58%, transparent));
+  border-right-color: transparent;
+}
+[data-host-backdrop] .threepane > :not(.rail-wrap, .warm-edge),
+[data-host-backdrop] .set-stage {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  border-top-left-radius: 10px;
+  overflow: clip;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .host-backdrop {
+    display: none;
+  }
+  .app-window[data-host-backdrop],
+  [data-host-backdrop] .titlebar,
+  [data-host-backdrop] .sidebar,
+  [data-host-backdrop] .set-nav {
+    background: var(--ground);
+  }
+}

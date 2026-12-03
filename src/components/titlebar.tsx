@@ -10,6 +10,7 @@ import { type MouseEvent, useRef } from "react";
 // both rails are collapsed). The ⌘0 / ⌥⌘L chords stay rebindable in Keybindings —
 // they just no longer have a home in the bar.
 
+import { offeredThemeFamilies } from "../host/look";
 import { dispatch } from "../keys/registry";
 import { PLATFORM } from "../lib/featurePolicy";
 import { SHOW_HOTKEYS, hotkeyHint } from "../lib/hotkeyHint";
@@ -81,7 +82,7 @@ export function Titlebar() {
   const themeCyclePicks = useAppearanceLook((s) => s.themeCyclePicks);
   const shownDark = useIsDarkTheme();
   const nextLabel = solidThemeLabel(
-    nextTheme({ theme, themeFamily }, shownDark, themeCycle, themeCyclePicks),
+    nextTheme({ theme, themeFamily }, shownDark, themeCycle, themeCyclePicks, offeredThemeFamilies()),
   );
 
   return (

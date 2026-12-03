@@ -76,16 +76,18 @@ export function rewriteAppEntry(html: string, rewrite: (entryTag: string) => str
 }
 
 /** Open `path` as the synthetic "Example Host" (host-identity.fixture.ts is
- * the page's entry, as a host build's own entry is). */
-export async function gotoExampleHost(page: Page, path = "/"): Promise<void> {
+ * the page's entry, as a host build's own entry is), or as another synthetic
+ * host's `fixture`. */
+export async function gotoExampleHost(
+  page: Page,
+  path = "/",
+  fixture = "/e2e/host-identity.fixture.ts",
+): Promise<void> {
   failOnPageErrors(page);
   let swapped = false;
   await page.route(/\/(\?.*)?$/, async (route) => {
     const response = await route.fetch();
-    const body = rewriteAppEntry(
-      await response.text(),
-      () => '<script type="module" src="/e2e/host-identity.fixture.ts">',
-    );
+    const body = rewriteAppEntry(await response.text(), () => `<script type="module" src="${fixture}">`);
     swapped = true;
     await route.fulfill({ response, body });
   });

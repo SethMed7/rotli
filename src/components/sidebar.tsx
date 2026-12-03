@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 // whole body and scrolls on its own, so nothing has to be folded to make room
 // for anything else.
 
+import { sidebarLabels } from "../host/look";
 import { dispatch } from "../keys/registry";
 import { isWebVault } from "../lib/browserVault";
 import { useTransientPopover } from "../lib/popover";
@@ -214,6 +215,8 @@ export function Sidebar() {
     <aside
       className="sidebar"
       data-icons={sidebarIcons}
+      // a host's sentence-case eyebrows (host/registry.ts sidebarLabels)
+      data-labels={sidebarLabels() === "sentence" ? "sentence" : undefined}
       aria-label={sidebarMode === "breve" ? "Breve" : "Notes"}
       // suppress the WKWebView's default right-click menu ("Reload", …) inside the
       // sidebar; rotli's own row menus (board rename) handle contextmenu instead.
