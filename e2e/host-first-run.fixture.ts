@@ -6,7 +6,7 @@
 
 import { createElement as h, useState } from "react";
 
-import type { HostFirstRun } from "../src/host/registry";
+import type { HostArrivalProps, HostFirstRun, HostSceneProps } from "../src/host/registry";
 
 const TOOLS = [
   {
@@ -106,8 +106,29 @@ document.head.append(style);
 
 const SyntheticStep = () => h("p", { className: "setup-lede" }, "A step of the host's own, between Rotli's.");
 
+// `?hostfirst`: the host's own step before You, a scene behind every step and
+// an arrival after Finish. The scene notes when it mounted, so a test can tell
+// one continuous scene from one remade per step.
+const SyntheticScene = ({ step, order }: HostSceneProps) => {
+  const [mounted] = useState(() => String(performance.now()));
+  return h("div", {
+    "data-testid": "synthetic-scene",
+    "data-step": step,
+    "data-count": `${order.indexOf(step) + 1}/${order.length}`,
+    "data-mounted": mounted,
+  });
+};
+const SyntheticArrival = ({ start, tour }: HostArrivalProps) =>
+  h(
+    "div",
+    { role: "dialog", "aria-label": "Welcome to Example Host", className: "synthetic-arrival" },
+    h("button", { type: "button", onClick: tour }, "Take the tour"),
+    h("button", { type: "button", onClick: start }, "Start now"),
+  );
+
 export function syntheticFirstRun(params: URLSearchParams): HostFirstRun {
   const ownStep = params.has("hoststep");
+  const hostFirst = params.has("hostfirst");
   // `?gated`: Rotli's own look and four steps, with the connect row holding
   // the folder step (its chord as well as its button)
   if (params.has("gated"))
@@ -128,10 +149,17 @@ export function syntheticFirstRun(params: URLSearchParams): HostFirstRun {
   return {
     plain: true,
     themeChoice: false,
-    order: ownStep ? ["you", "synthetic-extra", "vault"] : ["you", "vault"],
-    steps: ownStep
-      ? [{ id: "synthetic-extra", label: "Extras", title: "One more thing.", Body: SyntheticStep }]
-      : [],
+    order: hostFirst
+      ? ["synthetic-look", "you", "vault"]
+      : ownStep
+        ? ["you", "synthetic-extra", "vault"]
+        : ["you", "vault"],
+    steps: hostFirst
+      ? [{ id: "synthetic-look", label: "Look", title: "Pick a look.", Body: SyntheticStep }]
+      : ownStep
+        ? [{ id: "synthetic-extra", label: "Extras", title: "One more thing.", Body: SyntheticStep }]
+        : [],
+    ...(hostFirst ? { Scene: SyntheticScene, Arrival: SyntheticArrival } : {}),
     blocks: [
       { step: "you", place: "after", Block: ToolCards },
       {
@@ -149,7 +177,7 @@ export function syntheticFirstRun(params: URLSearchParams): HostFirstRun {
       you: {
         title: "Make Example Host yours.",
         lede: "Your name and what Example Host does. Themes and the rest wait in Settings, where you can change any of this later.",
-        primary: ownStep ? "Continue" : "Connect Example Sync",
+        primary: ownStep || hostFirst ? "Continue" : "Connect Example Sync",
       },
       vault: {
         label: "Connect",

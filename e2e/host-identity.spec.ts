@@ -186,6 +186,64 @@ test("Back walks a host's order, and a host's own step sits where its order puts
   await expect(page.getByRole("heading", { name: "Make Example Host yours." })).toBeVisible();
 });
 
+test("a host's own step can open first run, under one scene, with its arrival after Finish", async ({
+  page,
+}) => {
+  await asHost(page, "/?onboarding&plain&hostfirst");
+  const scene = page.getByTestId("synthetic-scene");
+  await expect(page.getByRole("heading", { name: "Pick a look." })).toBeVisible();
+  await expect(page.getByText("1 of 3")).toBeVisible();
+  await expect(scene).toHaveAttribute("data-step", "synthetic-look");
+  // the first step says Skip setup and has no Back
+  await expect(page.getByRole("button", { name: "Skip setup" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Back/ })).toHaveCount(0);
+  const mounted = await scene.getAttribute("data-mounted");
+
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await expect(page.getByRole("heading", { name: "Make Example Host yours." })).toBeVisible();
+  await expect(page.getByText("2 of 3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Skip the rest" })).toBeVisible();
+  await expect(scene).toHaveAttribute("data-count", "2/3");
+
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await expect(page.getByText("3 of 3")).toBeVisible();
+  await expect(scene).toHaveAttribute("data-step", "vault");
+  // one scene from the first step to the folder step, never remade
+  await expect(scene).toHaveAttribute("data-mounted", mounted!);
+  // Back to You, then back to the host's first step
+  await page.getByRole("button", { name: /^Back/ }).click();
+  await page.getByRole("button", { name: /^Back/ }).click();
+  await expect(page.getByRole("heading", { name: "Pick a look." })).toBeVisible();
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await page.getByRole("button", { name: /^Continue/ }).click();
+
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await page.getByRole("button", { name: "Choose folder…" }).click();
+  await page.getByRole("button", { name: /^Finish setup/ }).click();
+  // the host's arrival in place of the thank-you card, and the scene gone with setup
+  const arrival = page.getByRole("dialog", { name: "Welcome to Example Host" });
+  await expect(arrival).toBeVisible();
+  await expect(page.locator(".thanks-card")).toHaveCount(0);
+  await expect(scene).toHaveCount(0);
+  await arrival.getByRole("button", { name: "Start now" }).click();
+  await expect(arrival).toHaveCount(0);
+  await expectNoQuokka(page);
+});
+
+// A saved "quokka" under such a host is buddy.test.ts's: the browser build
+// keeps no app settings from one load to the next.
+test("a host that withdrew the quokka draws none and offers no buddy picker", async ({ page }) => {
+  await asHost(page, "/?noquokka");
+  await page.locator(".tabstrip").first().waitFor();
+  await expect(page.locator(".host-product-mark [data-host-mark]").first()).toBeVisible();
+  await expectNoQuokka(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await expect(page.getByRole("radiogroup", { name: "Buddy" })).toHaveCount(0);
+  await expect(page.getByTestId("chat-buddy-preview")).toHaveCount(0);
+  await expectNoQuokka(page);
+});
+
 test("Skip setup on a plain first run asks for a folder alone, with no scene", async ({ page }) => {
   await asHost(page, "/?onboarding&plain");
   await page.getByRole("button", { name: "Skip setup" }).click();

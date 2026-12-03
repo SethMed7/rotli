@@ -13,6 +13,8 @@ export const FIRST_RUN_WINDOW = { stayOpen: true, showInDock: true } as const;
  * relaunch asks the same way instead of showing setup's vault step. */
 export type OnboardingPhase =
   | "preferences"
+  /** You, when a host's own step comes first ("preferences" is the first step) */
+  | "you"
   | "vault"
   | "librarian"
   | "shortcuts"
@@ -27,7 +29,11 @@ const HOST_PHASE = /^host:[\w-]+$/;
 export function onboardingPhaseOf(value: unknown): OnboardingPhase {
   if (value === "models") return "librarian";
   if (typeof value === "string" && HOST_PHASE.test(value)) return value as `host:${string}`;
-  return value === "vault" || value === "librarian" || value === "shortcuts" || value === "skipped"
+  return value === "you" ||
+    value === "vault" ||
+    value === "librarian" ||
+    value === "shortcuts" ||
+    value === "skipped"
     ? value
     : "preferences";
 }

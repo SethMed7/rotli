@@ -79,12 +79,12 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
   const forward = (from: string) => {
     const next = stepAfter(from, order);
     if (next === null) finish();
-    else go(phaseOfStep(next));
+    else go(phaseOfStep(next, order));
   };
   /** Back from a step to the one before, keeping what was chosen there. */
   const backFrom = (from: string) => {
     const before = stepBefore(from, order);
-    return before === null ? undefined : () => go(phaseOfStep(before), true);
+    return before === null ? undefined : () => go(phaseOfStep(before, order), true);
   };
   /** Skip from here: a vault is the one thing setup needs (setupFlow above). */
   const skipRest = () => {
@@ -139,7 +139,7 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
         finish();
         return flushSettingsNow();
       }
-      useUiStore.getState().setOnboardingPhase(phaseOfStep(next));
+      useUiStore.getState().setOnboardingPhase(phaseOfStep(next, order));
       return flushSettingsNow();
     };
     // a plain first run's folder row picks and stays; its primary moves on
@@ -168,7 +168,9 @@ export function useSetupFront(onboardingActive: boolean, native: boolean): React
                 setVaultPending(true);
                 // the switch may reload the corpus: resume where setup goes next,
                 // or, for the row, on this step
-                useUiStore.getState().setOnboardingPhase(rows || next === null ? "vault" : phaseOfStep(next));
+                useUiStore
+                  .getState()
+                  .setOnboardingPhase(rows || next === null ? "vault" : phaseOfStep(next, order));
                 return flushSettingsNow();
               },
               onSwitchFailed: () => {

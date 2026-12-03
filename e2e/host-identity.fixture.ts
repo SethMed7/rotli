@@ -117,7 +117,10 @@ registerHost({
       }),
   ...(feedback ? { feedback } : {}),
   themeFamily: "ocean",
-  buddy: { default: "none", extra: [{ id: "example-dot", name: "Dot", Character: ExampleBuddy }] },
+  // `?noquokka`: the host withdraws the quokka, so a saved one shows no buddy
+  buddy: params.has("noquokka")
+    ? { default: "none", quokka: false }
+    : { default: "none", extra: [{ id: "example-dot", name: "Dot", Character: ExampleBuddy }] },
   productMark: ExampleMark,
   aboutGlyph: ExampleMark,
   // `?plain` or `?gated` adds the host's own first run (host-first-run.fixture.ts)

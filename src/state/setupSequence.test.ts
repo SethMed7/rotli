@@ -21,9 +21,14 @@ test("standalone Rotli keeps its four steps, counted and walked as before", () =
   expect(order.map((step) => stepCount(step, order))).toEqual(["1 of 4", "2 of 4", "3 of 4", "4 of 4"]);
   expect(order.map((step) => stepAfter(step, order))).toEqual(["vault", "librarian", "shortcuts", null]);
   expect(order.map((step) => stepBefore(step, order))).toEqual([null, "you", "vault", "librarian"]);
-  expect(order.map(phaseOfStep)).toEqual(["preferences", "vault", "librarian", "shortcuts"]);
+  expect(order.map((step) => phaseOfStep(step, order))).toEqual([
+    "preferences",
+    "vault",
+    "librarian",
+    "shortcuts",
+  ]);
   for (const phase of ["preferences", "vault", "librarian", "shortcuts"] as const)
-    expect(phaseOfStep(setupStepNow(phase, order))).toBe(phase);
+    expect(phaseOfStep(setupStepNow(phase, order), order)).toBe(phase);
   expect(setupStepNow("skipped", order)).toBe("skipped");
 });
 
@@ -35,6 +40,17 @@ test("a host's own step is saved as host:<id> and read back", () => {
   expect(setupStepNow("host:synthetic-tools", HOSTED)).toBe("synthetic-tools");
   expect(stepAfter("synthetic-tools", HOSTED)).toBe("vault");
   expect(stepCount("vault", HOSTED)).toBe("3 of 3");
+});
+
+test("a host's own step first: setup starts there, and You is saved as you", () => {
+  const order = ["synthetic-look", "you", "vault"] as const;
+  // a fresh install, Reset and the end of setup save "preferences": the first step
+  expect(setupStepNow("preferences", order)).toBe("synthetic-look");
+  expect(order.map((step) => phaseOfStep(step, order))).toEqual(["preferences", "you", "vault"]);
+  for (const step of order) expect(setupStepNow(phaseOfStep(step, order), order)).toBe(step);
+  expect(onboardingPhaseOf("you")).toBe("you");
+  // standalone reading "you" (a host build's mid-setup phase) starts at You
+  expect(setupStepNow("you", setupOrder(null))).toBe("you");
 });
 
 test("a saved phase the order doesn't hold starts again at the first step", () => {

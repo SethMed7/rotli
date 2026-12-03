@@ -1579,7 +1579,10 @@ Rotli gives the slots and the order; what goes in them is the host's. With no
   card, over the app, with `{ start, tour }`: Start now and Take the tour, as
   the card's buttons do. It draws everything itself, full window, and stays
   until it calls one of them. With `thanksCard: false` there is neither.
-- **Saved phases.** A host's step is saved as `host:<id>`. A saved phase the
+- **Saved phases.** The first step is saved as `preferences`, the phase a
+  fresh install, Reset and the end of setup save, so setup always starts on
+  the order's first step. You after a host's own first step is `you`. A
+  host's step is saved as `host:<id>`. A saved phase the
   order doesn't hold (a host step since removed, a step the host left out, or
   a host's phase read by standalone Rotli) starts setup again at the first
   step (`setupStepNow` in `src/state/setupSequence.ts`).
