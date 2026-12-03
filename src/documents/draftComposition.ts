@@ -13,6 +13,7 @@ import { useMainStore } from "../state/main";
 import { dropNavEntry } from "../state/navHistory";
 import { findLeaf, keepTabsFor, leaves, tabsRightOf, usePanesStore } from "../state/panes";
 import { removeQuickNote } from "../state/quick";
+import { onTabReplaced } from "../state/tabPlacement";
 import { useUiStore } from "../state/ui";
 import type { Tab } from "../types";
 import { PristineDocumentDrafts } from "./draftLifecycle";
@@ -109,6 +110,15 @@ export function closeTabWithDraftCleanup(paneId: string, tabId: string): void {
   if (fileId) discardClosedCandidates([fileId]);
   if (noteId) discardClosedNoteCandidates([noteId]);
 }
+
+// A tab a Never-mode open replaced (Settings › Appearance › Tabs) leaves like
+// a closed one: an untouched new document or blank note is discarded.
+onTabReplaced((tab) => {
+  const fileId = fileIdOf(tab);
+  const noteId = noteIdOf(tab);
+  if (fileId) discardClosedCandidates([fileId]);
+  if (noteId) discardClosedNoteCandidates([noteId]);
+});
 
 export function closeOtherTabsWithDraftCleanup(paneId: string, keepTabId: string): void {
   const leaf = findLeaf(usePanesStore.getState().root, paneId);

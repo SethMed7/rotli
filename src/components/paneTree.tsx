@@ -20,6 +20,7 @@ import { EditorSurface } from "../editor/editorSurface";
 import { evictDocument, pendingNoteDocumentId } from "../editor/model";
 import { LAUNCH_FEATURES } from "../lib/featurePolicy";
 import { canvasFileMode, fileName } from "../lib/fileKind";
+import { stripShown } from "../lib/tabsMode";
 import {
   MIN_PANE_HEIGHT,
   MIN_PANE_WIDTH,
@@ -30,6 +31,7 @@ import {
   usePanesStore,
 } from "../state/panes";
 import { isWarmSurface, nextWarmSurfaceIds } from "../state/paneWarmth";
+import { useTabsPrefs } from "../state/tabsPrefs";
 import type { LeafNode, PaneNode, SplitNode } from "../types";
 import { ActivitySurface } from "./activitySurface";
 import { BrowserSurface } from "./browserSurface";
@@ -89,6 +91,18 @@ function LeafView({ node }: { node: LeafNode }) {
     s.dropPreview?.kind === "zone" && s.dropPreview.leafId === node.id ? s.dropPreview.zone : null,
   );
   const tab = activeTabOf(node);
+  // Settings › Appearance › Tabs: the active tab's kind decides (lib/tabsMode.ts)
+  const tabsPrefs = useTabsPrefs((s) => s.prefs);
+  const showStrip = stripShown(tabsPrefs, node);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const hadStrip = useRef(showStrip);
+  useEffect(() => {
+    // the strip left while a tab in it held keyboard focus (closing down to one
+    // tab under "only with 2+"): land focus on this pane's body, never on <body>
+    const lost = hadStrip.current && !showStrip && document.activeElement === document.body;
+    hadStrip.current = showStrip;
+    if (lost) bodyRef.current?.focus({ preventScroll: true });
+  }, [showStrip]);
   const [warmSurfaceIds, setWarmSurfaceIds] = useState<string[]>([]);
   useEffect(() => {
     setWarmSurfaceIds((current) => nextWarmSurfaceIds(current, tab, node.tabs));
@@ -130,11 +144,17 @@ function LeafView({ node }: { node: LeafNode }) {
       className={`pane${focused ? " focused" : ""}${flash ? " focus-flash" : ""}`}
       onMouseDownCapture={() => focusPane(node.id)}
     >
-      <TabStrip pane={node} />
+      {showStrip && <TabStrip pane={node} />}
       {/* keyed by tab — each tab gets its own surface, so scroll/edit state
           never bleeds from the previously active tab. data-pane-body lets the
           pointer-drag controller (lib/tabDrag) find this leaf via elementFromPoint. */}
-      <div className="pane-body" data-pane-body data-leaf-id={node.id}>
+      <div
+        ref={bodyRef}
+        className="pane-body"
+        data-pane-body
+        data-leaf-id={node.id}
+        tabIndex={showStrip ? undefined : -1}
+      >
         {!tab && <PaneEmptyState />}
         {tab?.surfaceKind === "note" &&
           (tab.noteId ? (

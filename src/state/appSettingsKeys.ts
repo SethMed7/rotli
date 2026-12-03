@@ -73,4 +73,6 @@ export const APP_SETTINGS_KEYS = new Set([
   "buddy",
   // The person's yes to the build's opt-in update channel (state/updateChannel.ts).
   "updateChannel",
+  // Settings › Appearance › Tabs, for Notes and for Chat (state/tabsPrefs.ts).
+  "tabs",
 ]);

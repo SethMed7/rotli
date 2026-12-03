@@ -178,6 +178,7 @@ import {
   watchPanes,
 } from "./settings/settingsNav";
 import { SidebarLookSettings } from "./settings/sidebarLookSettings";
+import { TabsSettings } from "./settings/tabsSettings";
 import { SwitchKnob, Toggle } from "./settings/toggle";
 import { UpdateChannelCard } from "./settings/updateChannelCard";
 import { SettingsNavUpdates, useAppVersion } from "./settings/updatesNav";
@@ -1090,6 +1091,7 @@ function AppearancePane() {
 
       <FrontsSettings />
       <VisibilitySettings />
+      <TabsSettings />
 
       {appearanceShows("chatWelcome") && (
         <>
