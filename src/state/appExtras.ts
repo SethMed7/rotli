@@ -18,6 +18,7 @@ import { parseHandToAiMode, useHandToAiMode } from "./handToAiMode";
 import { useHidden } from "./hidden";
 import { usePinnedSites } from "./pinnedSites";
 import { useSidebarLook } from "./sidebarLook";
+import { hydrateTabsPrefs, useTabsPrefs } from "./tabsPrefs";
 import { useUpdateChannel } from "./updateChannel";
 import { useVaultView } from "./vaultView";
 
@@ -40,6 +41,7 @@ export function hydrateAppExtras(appSettings: string): void {
   useAppearanceLook.setState(parseAppearanceLook(data));
   useGraphStore.setState({ librarianLinks: data.graphLibrarianLinks !== false });
   hydrateBuddy(data);
+  hydrateTabsPrefs(data);
   useUpdateChannel.setState({ consent: parseUpdateChannelConsent(data.updateChannel) });
 }
 
@@ -58,6 +60,7 @@ export function appExtrasSnapshot(): {
   graphLibrarianLinks: unknown;
   buddy: unknown;
   updateChannel: unknown;
+  tabs: unknown;
 } {
   return {
     ambient: useAmbient.getState().prefs,
@@ -73,6 +76,7 @@ export function appExtrasSnapshot(): {
     buddy: buddySnapshot(),
     // absent until the person says yes; JSON drops the undefined
     updateChannel: useUpdateChannel.getState().consent ?? undefined,
+    tabs: useTabsPrefs.getState().prefs,
   };
 }
 
@@ -87,6 +91,7 @@ export function subscribeAppExtras(save: () => void): () => void {
     useHandToAiMode.subscribe(save),
     useAppearanceLook.subscribe(save),
     useUpdateChannel.subscribe(save),
+    useTabsPrefs.subscribe(save),
     // only the pins themselves, not which panel is open
     usePinnedSites.subscribe((state, prev) => state.sites !== prev.sites && save()),
     // only the Librarian switch, not the session's scope

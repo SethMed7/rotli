@@ -214,6 +214,12 @@ test("an unknown theme family is refused at registration", () => {
   ).not.toThrow();
 });
 
+test("a host may start Tabs on its own modes; standalone keeps Always", () => {
+  expect(() => createHostRegistry().register({ tabs: { notes: "multiple", chat: "never" } })).not.toThrow();
+  expect(() => createHostRegistry().register({ tabs: { notes: "sometimes" as never } })).toThrow("tabs");
+  expect(() => createHostRegistry().register({ tabs: { browser: "never" } as never })).toThrow("tabs");
+});
+
 test("a host's buddies are refused when the picker or the saved choice couldn't follow them", () => {
   const Character = () => null;
   const buddy = (id: string, name = "Synthetic") => ({ id, name, Character });

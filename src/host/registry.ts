@@ -12,6 +12,7 @@
 
 import type { ComponentType, ReactNode } from "react";
 
+import { type TabsPrefs, validateHostTabs } from "../lib/tabsMode";
 import { THEME_FAMILIES, type ThemeFamily } from "../state/themeChoices";
 import { type HostContent, frozenThanksCard, validateHostContent } from "./hostContent";
 
@@ -254,6 +255,9 @@ export interface AppHost extends HostContent {
   /** The theme family a fresh install, first run, Skip setup and Reset start
    * on: any of Rotli's family ids. Absent, Rotli's own ("warm"). */
   themeFamily?: ThemeFamily;
+  /** Settings › Appearance › Tabs before the person picks: each of Notes and
+   * Chat is "always", "multiple" or "never". Absent, "always", as standalone. */
+  tabs?: Partial<TabsPrefs>;
   /** The buddies this build offers and the one a fresh install starts with.
    * Absent: Rotli's quokka, as standalone. */
   buddy?: HostBuddies;
@@ -302,6 +306,7 @@ export function createHostRegistry(): HostRegistry {
         throw new Error(`Host pane blocks go before or after ${BLOCK_PANES.join(", ")}`);
       if (next.themeFamily !== undefined && !(THEME_FAMILIES as readonly string[]).includes(next.themeFamily))
         throw new Error(`A host's theme family is one of ${THEME_FAMILIES.join(", ")}`);
+      validateHostTabs(next.tabs);
       validateFirstRun(next.firstRun);
       if (next.productMark !== undefined && typeof next.productMark !== "function")
         throw new Error("A host's product mark is a component that takes a size");

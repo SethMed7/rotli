@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tabs can step aside.** Settings › Appearance › Tabs sets, apart for Notes
+  and for Chat, when a pane shows its tab bar: Always (as before, and still
+  the default), With 2 or more (hidden while a pane holds one tab), or Never
+  (one item at a time — opening another replaces it, and Back, Forward, ⌘K and
+  the sidebar move between items). A chat still answering or holding an unsent
+  draft is never replaced. Split view, ⌘T, ⌘W and restored layouts keep
+  working under every mode. A host may set the starting modes
+  (`registerHost({ tabs })`).
+
 - **A host's first run can open on its own step, with a scene behind it and
   an arrival after it.** For apps built on Rotli's shell:
   `registerHost({ firstRun })` may now start with one of the host's own steps

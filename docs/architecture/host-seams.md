@@ -1320,6 +1320,12 @@ check's unit test keeps each of those rows as a fixture.
   `hydratePersistedState`), never kept in a module constant. Standalone
   starts on `warm` as before. Every family keeps its tuned light and dark
   environments; the host picks one, it doesn't add one.
+- **`tabs: { notes?, chat? }`**: Settings › Appearance › Tabs before the
+  person picks, each `"always"`, `"multiple"` or `"never"`; a family left out
+  stays `"always"`. A saved choice still wins, family by family. Registration
+  throws on another key or mode. Read at hydration (`startingTabs()` in
+  `src/lib/tabsMode.ts`, from `src/state/tabsPrefs.ts`), never kept in a
+  module constant. Standalone starts on Always for both, as before.
 - **`buddy: { default?, extra?, quokka? }`**: the buddies this build offers
   and the one a fresh install starts with. Rotli's quokka is the first buddy
   and is offered unless the host says `quokka: false`; a host adds its own as `extra`, each

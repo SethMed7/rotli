@@ -170,6 +170,7 @@ import { SettingsBanner, SettingsScenery } from "./settings/settingsBanner";
 import type { BannerMotif } from "./settings/settingsBannerArt";
 import { type NavEntry, hiddenPanes, opensPane, settingsNav, watchPanes } from "./settings/settingsNav";
 import { SidebarLookSettings } from "./settings/sidebarLookSettings";
+import { TabsSettings } from "./settings/tabsSettings";
 import { SwitchKnob, Toggle } from "./settings/toggle";
 import { UpdateChannelCard } from "./settings/updateChannelCard";
 import { SettingsNavUpdates, useAppVersion } from "./settings/updatesNav";
@@ -1063,6 +1064,7 @@ function AppearancePane() {
 
       <FrontsSettings />
       <VisibilitySettings />
+      <TabsSettings />
 
       <h4 className="sethead">New chat welcome</h4>
       <p className="lead">

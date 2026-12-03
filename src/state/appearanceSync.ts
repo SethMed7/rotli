@@ -25,6 +25,7 @@ import { applyAppearanceLookBroadcast, useAppearanceLook } from "./appearanceLoo
 import { applyBuddyBroadcast, useBuddy } from "./buddy";
 import { useNoteStyleStore } from "./noteStyle";
 import { type AppearanceBroadcast, appearanceBroadcast, applyAppearanceBroadcast } from "./persist";
+import { applyTabsBroadcast, useTabsPrefs } from "./tabsPrefs";
 import { useDataTheme } from "./theme";
 import { useUiStore } from "./ui";
 
@@ -50,6 +51,7 @@ export function startAppearanceBroadcast(emit: (payload: AppearanceBroadcast) =>
     useNoteStyleStore.subscribe(push),
     useAppearanceLook.subscribe(push),
     useBuddy.subscribe(push),
+    useTabsPrefs.subscribe(push),
   ];
   return () => {
     for (const unsub of unsubs) unsub();
@@ -72,6 +74,7 @@ export function useAppearanceSync(surface: Surface): void {
       applyAppearanceBroadcast(payload);
       applyAppearanceLookBroadcast(payload.app);
       applyBuddyBroadcast(payload.app);
+      applyTabsBroadcast(payload.app);
     });
   }, [surface]);
 

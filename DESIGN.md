@@ -161,6 +161,19 @@ exception.
   and tab strip the person doesn't use; every hidden part keeps another way in
   (a shortcut or ⌘K), and Settings itself never hides
   (docs/design/show-in-rotli.md).
+- Settings → Appearance → Tabs sets when a pane shows its tab strip, apart for
+  Notes and for Chat: Always (the default, and a host may pick another),
+  With 2 or more (the strip hides while the pane holds one tab), or Never (one
+  item at a time: an open replaces the item in view instead of adding a tab).
+  Chat tabs follow Chat; every other surface follows Notes; a pane follows its
+  active tab. Under Never a tab holding work — a chat still answering, an
+  unsent chat draft, an item still being created — is never replaced; the new
+  one is added beside it. Back/Forward, ⌘K, ⌃Tab and the sidebar still move
+  between items, splits still carve one pane per item, and the layout restores
+  as saved (a hidden strip never closes a tab). When the strip leaves while one
+  of its tabs held keyboard focus, focus lands on that pane's body. Scroll/Fit
+  for a crowded strip stays in General → Tab bar (src/lib/tabsMode.ts,
+  src/state/tabPlacement.ts).
 - The sidebar has one front switcher and one body. A two-segment pill under the
   vault header picks the active front — Home (the notes world: All notes,
   Captures, Tasks, the Main/named-view tree) or Chat (New chat, All chats, chat
